@@ -21,9 +21,9 @@ const cells = buildChart(), REACH = outer(cells);
 let sheet = null, redraw = 0;
 const idle = (fn) => (window.requestIdleCallback ?? ((f) => setTimeout(f, 300)))(fn);
 /** Imagen de la carta. Se guarda; a otra medida se estira la que hay y se rehace en un rato libre. */
-export function chartSheet(unit, ready) {
-  const dpr = clamp(window.devicePixelRatio || 1, 1, 2), make = () => { sheet = { unit, dpr, ...renderChart(cells, unit, dpr) }; };
-  if (!sheet) make();
+export function chartSheet(unit, paper, ready) {
+  const dpr = clamp(window.devicePixelRatio || 1, 1, 2), make = () => { sheet = { unit, dpr, paper, ...renderChart(cells, unit, dpr, paper) }; };
+  if (!sheet || sheet.paper !== paper) { ++redraw; make(); }
   else if (sheet.dpr !== dpr || Math.abs(sheet.unit - unit) > 1) { const mine = ++redraw; idle(() => { if (mine === redraw) { make(); ready?.(sheet); } }); }
   return sheet;
 }
@@ -33,7 +33,8 @@ export function createColorWheel(app, store, picker) {
   let live = null, penAt = -Infinity;
   const round = () => (app.features.wheel?.mode ?? 'wheel') === 'wheel';
   const toolWheel = () => (round() ? app.features.wheel?.center?.() ?? null : null);
-  const warm = () => idle(() => { if (!sheet) chartSheet(unitFor(toolWheel()?.inner, innerWidth, innerHeight)); });
+  const paperColor = () => /^#/.test(app.doc.settings.background ?? '') ? app.doc.settings.background : '#ffffff';
+  const warm = () => idle(() => { if (!sheet) chartSheet(unitFor(toolWheel()?.inner, innerWidth, innerHeight), paperColor()); });
 
   function open(target, { value, opacity, onInput, onChange, mode } = {}) {
     const bound = value == null && !onInput && !onChange;
@@ -49,7 +50,7 @@ export function createColorWheel(app, store, picker) {
 
     const before = { hex: parseColor(value ?? '') ?? '#22201f', opacity }, focused = document.activeElement;
     let hex = before.hex, alpha = opacity, hsl = hexToHsl(hex), raf = 0, view = null, now = null, card = null, unit = 0;
-    const paper = /^#/.test(app.doc.settings.background ?? '') ? app.doc.settings.background : '#ffffff', dark = luma(paper) < 0.55;
+    const paper = paperColor(), dark = luma(paper) < 0.55;
 
     // ---- valor ----
     const send = () => { raf = 0; if (bound) style.set(alpha == null ? { color: hex } : { color: hex, opacity: alpha }); onInput?.(hex, alpha); };
@@ -139,7 +140,7 @@ export function createColorWheel(app, store, picker) {
           hold: favour,
         });
         v.sync = () => { v.mark(findColor(cells, hex), favourites()); };
-        v.layout = () => v.setSheet(chartSheet(unit, (s) => { if (live === self && view === v) v.setSheet(s, unit); }), unit);
+        v.layout = () => v.setSheet(chartSheet(unit, paper, (s) => { if (live === self && view === v) v.setSheet(s, unit); }), unit);
         v.start = () => { v.turn = prefs.get('color.turn', 0); face(findColor(cells, hex) ?? nearest(cells, hex)); };
         return v;
       },

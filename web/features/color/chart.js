@@ -2,7 +2,7 @@
 // y, por fuera, columnas de largos distintos que van de lo más oscuro a lo más claro.
 // Todo en múltiplos de una unidad (el radio de la rueda de herramientas). Colores y claves propios.
 
-import { oklchToHex, maxChroma, hexToOklch } from './convert.js';
+import { oklchToHex, maxChroma, hexToOklch, luminance } from './convert.js';
 import { lerp } from '../../core/util.js';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
@@ -97,8 +97,21 @@ export function neighbour(cells, from, dx, dy) {
   return side.reduce((a, b) => { const d = (c) => Math.abs(centreOf(c).r - at.r) * 2 + off(c); return !a || d(b) < d(a) ? b : a; }, null) ?? from;
 }
 
+// Solo se perfila una muestra si apenas se distingue del papel.
+function swatchEdge(paper) {
+  const bg = luminance(paper), light = bg > 0.18;
+  return (hex) => {
+    const fg = luminance(hex);
+    const contrast = (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05);
+    if (contrast >= 1.45) return null;
+    const alpha = (1.45 - contrast) / 0.45 * (light ? 0.26 : 0.30);
+    return light ? `rgba(53,45,39,${alpha})` : `rgba(255,248,236,${alpha})`;
+  };
+}
+
 /** Dibuja la carta una vez, con `unit` px por unidad. Girarla después es mover la imagen. */
-export function renderChart(cells, unit, dpr) {
+export function renderChart(cells, unit, dpr, paper = '#ffffff') {
+  const edge = swatchEdge(paper);
   const canvas = document.createElement('canvas'), R = outer(cells) * unit + 1, k = Math.min(dpr, 1400 / R);
   canvas.width = canvas.height = Math.ceil(R * 2 * k);
   const ctx = canvas.getContext('2d');
@@ -121,8 +134,12 @@ export function renderChart(cells, unit, dpr) {
     ctx.closePath();
     ctx.fillStyle = c.hex;
     ctx.fill();
-    if (c.hex === '#ffffff') {
-      ctx.strokeStyle = 'rgba(40,36,33,.16)'; ctx.lineWidth = 1; ctx.stroke();
+    const stroke = edge(c.hex);
+    if (stroke) {
+      // El recorte deja solo el píxel interior y conserva el hueco entre tonos.
+      ctx.save(); ctx.clip();
+      ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
     }
   }
   return { canvas, R };

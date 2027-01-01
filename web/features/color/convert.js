@@ -45,10 +45,13 @@ export function oklchToHex(L, C, h) {
 }
 
 const toLinear = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+export function luminance(hex) {
+  const [r, g, b] = hexToRgb(hex).map(toLinear);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
 /** El texto blanco y el negro empatan a una luminancia relativa de √(1.05 × 0.05) − 0.05. */
 export function labelInk(hex) {
-  const [r, g, b] = hexToRgb(hex).map(toLinear);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > Math.sqrt(1.05 * 0.05) - 0.05 ? '#000' : '#fff';
+  return luminance(hex) > Math.sqrt(1.05 * 0.05) - 0.05 ? '#000' : '#fff';
 }
 /** [L 0..1, C, h en grados]. */
 export function hexToOklch(hex) {

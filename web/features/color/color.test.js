@@ -1,5 +1,6 @@
 import { test, assert, eq, near, mount, drag, pixel, wait } from '../../tests/harness.js';
 import { hexToHsl, hslToHex, parseColor, oklchToHex, hexToOklch, hexToRgb, colorName, labelInk } from './convert.js';
+import { chartSheet } from './color-wheel.js';
 import { FIRST, buildChart, renderChart, cellAt, centreOf, findColor, nearest, neighbour, outer } from './chart.js';
 import { unitFor, optionsRadius, visible, cornerFor, flingSpeed, glide, turnBetween } from './place.js';
 import * as P from './palettes.js';
@@ -63,6 +64,31 @@ test('las marcas contrastan y cada muestra conserva su color sin rótulos', () =
       assert(pixels.every((v, i) => v === rgb[i % 4]), c.code);
     }
   }
+});
+test('el borde se intensifica al acercarse al papel y solo ocupa el píxel interior', () => {
+  for (const dpr of [1, 2]) {
+    function sample(hex, paper) {
+      const cell = { a0: -0.1, a1: 0.1, r0: 1, r1: 1.8, hex };
+      const { canvas, R } = renderChart([cell], 100, dpr, paper);
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const at = (x) => [...ctx.getImageData((R + x) * dpr, R * dpr, 1, 1).data];
+      const rgb = hexToRgb(hex);
+      eq(at(140), [...rgb, 255]); eq(at(177), [...rgb, 255]); eq(at(180)[3], 0);
+      return at(178)[0] - rgb[0];
+    }
+    const light = sample('#ffffff', '#ffffff'), pale = sample('#eeeeee', '#ffffff');
+    assert(light < pale && pale < 0);
+    const dark = sample('#000000', '#101010'), dim = sample('#222222', '#101010');
+    assert(dark > dim && dim > 0);
+    eq(sample('#ffffff', '#101010'), 0); eq(sample('#000000', '#ffffff'), 0);
+    eq(sample('#114947', '#fbfaf7'), 0);
+  }
+});
+test('la carta reutiliza su imagen solo si el fondo coincide', () => {
+  const first = chartSheet(84, '#fbfaf7');
+  assert(first === chartSheet(84, '#fbfaf7'));
+  const next = chartSheet(84, '#101010');
+  assert(next.canvas !== first.canvas && next === chartSheet(84, '#101010'));
 });
 test('colocación: todo en múltiplos de la rueda, opciones a la vista y esquina libre', () => {
   eq([unitFor(116, 1000, 1600), unitFor(116, 400, 800), unitFor(300, 2000, 2000), unitFor(0, 1280, 800)], [116, 84, 150, 108]);
