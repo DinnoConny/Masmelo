@@ -123,6 +123,26 @@ test('un temblor al elegir una ranura nunca inicia el arrastre ni cambia de siti
   }
   app.destroy();
 });
+test('pinceles superiores: la deriva elige la ranura y abre la activa sin desplazar la rueda', async () => {
+  const app = await ready(), wheel = app.root.querySelector('.wheel'), pos = wheel.style.transform;
+  for (const i of [1, 2, 0]) {
+    const p = center(part(app, `slot:${i}`));
+    const points = [p, [p[0] + 25, p[1] + 7], [p[0] + 3, p[1] + 2]];
+    await touch(points, { type: 'pen' });
+    eq(app.style.index, i); eq(wheel.style.transform, pos);
+    await touch(points, { type: 'pen' });
+    assert(app.root.querySelector('.b-grid')); eq(wheel.style.transform, pos);
+    app.ui.closePopover();
+  }
+  app.destroy();
+});
+test('el borde no intercepta el extremo visible del pincel superior', async () => {
+  const app = await ready(), { x, y, inner } = app.features.wheel.center();
+  await touch([[x, y - inner + 1]], { type: 'pen' });
+  eq(app.style.index, 1);
+  await touch([[x, y - inner - 3]], { type: 'pen' });
+  assert(app.root.querySelector('.b-grid')); app.destroy();
+});
 test('arrastrar desde una ranura mueve la rueda sin cambiar de herramienta', async () => {
   const app = await ready(), p = center(part(app, 'slot:3')), slots = app.style.slots, x = app.root.querySelector('.wheel').getBoundingClientRect().left;
   await touch([p, [p[0] + 30, p[1]], [p[0] + 120, p[1] + 40]], { type: 'pen' }); await wait(320);

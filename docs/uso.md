@@ -13,7 +13,7 @@ La rueda reúne ocho ranuras. Cada una recuerda su herramienta, su color, su tam
 - Toca una ranura para usarla. Toca otra vez la que ya está activa para cambiar de pincel.
 - Toca el grosor, la opacidad o el suavizado en el anillo interior. Puedes probar varios valores seguidos sin cerrar el menú. Mantén pulsado un valor rápido para personalizarlo. También puedes arrastrar el número del anillo para ajustarlo directamente.
 - Toca el centro para abrir los anillos de color. Gira la carta hasta ver la familia que buscas y toca un tono. Mantén pulsado el centro para abrir las paletas.
-- Arrastra el borde para moverla a otro sitio.
+- Arrastra el borde exterior para mover la rueda. Desde un pincel, solo se mueve si lo arrastras al menos el ancho del anillo.
 - En el menú de pinceles (`B`) puedes cambiarla por una barra o por una versión compacta.
 
 Las teclas `1` a `8` eligen la ranura. Si el lápiz tiembla un poco al tocar una herramienta, la rueda conserva el toque. Para reordenar las ranuras, mantén pulsada una y arrástrala.

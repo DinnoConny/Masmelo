@@ -38,7 +38,8 @@ export function createRing(sampler) {
     const number = s('text', { class: 'w-number', x, y: y + 14 }), name = s('title');
     const icon = glyph(x, y + INK_Y, 20), lone = glyph(x, y, 24);
     const fill = s('path', { class: 'w-fill', d: sector(R1, DISC + OUT, mid - half, mid + half, 5, 0) });
-    return { back: fill, el: part(`slot:${i}`, 'button', piece(sector(R1, DISC, mid - half, mid + half, 0, 0)), name, number, icon, lone), fill, number, icon, lone, name };
+    const normal = sector(R1, DISC, mid - half, mid + half, 0, 0), hit = piece(normal);
+    return { el: part(`slot:${i}`, 'button', hit, name, number, icon, lone), hit, normal, fill, number, icon, lone, name };
   });
   const edge = (i) => s('path', { class: 'w-edge', d: arc(R1, slotAngle(i) - half, slotAngle(i) + half) });
   const edges = slots.map((_, i) => edge(i));
@@ -61,8 +62,9 @@ export function createRing(sampler) {
   const box = { viewBox: `${-HALF} ${-HALF} ${HALF * 2} ${HALF * 2}` };
   const under = s('svg', { ...box, class: 'w-svg', 'aria-hidden': 'true' }, s('path', { class: 'w-ring', d: open }), s('path', { class: 'w-lines', d: spokes }),
     ...slots.map((x) => x.fill), s('circle', { r: R1, class: 'w-inner' }), ...edges);
-  const svg = s('svg', { ...box, class: 'w-svg' }, ...slots.map((x) => x.el), ...arrows.map((a) => a.el), ...Object.values(props).map((p) => p.el), color,
-    s('circle', { r: DISC + 4, class: 'w-rim', 'data-part': 'rim', 'aria-hidden': 'true' }));
+  // El asa queda detrás de las ranuras para no robarles el contacto en su borde.
+  const rim = s('circle', { r: DISC + 4, class: 'w-rim', 'data-part': 'rim', 'aria-hidden': 'true' });
+  const svg = s('svg', { ...box, class: 'w-svg' }, rim, ...slots.map((x) => x.el), ...arrows.map((a) => a.el), ...Object.values(props).map((p) => p.el), color);
   const inks = h('canvas.w-inks', { 'aria-hidden': 'true' });
   const el = h('div.wheel', { 'data-ui': '', role: 'toolbar', 'aria-label': 'Rueda de herramientas' }, under, inks, svg);
 
@@ -90,6 +92,7 @@ export function createRing(sampler) {
     const on = activeIndex();
     slots.forEach((x, i) => {
       const t = st.slots[i], now = i === on;
+      put(x.hit, 'd', now ? x.fill.getAttribute('d') : x.normal);
       x.fill.classList.toggle('on', now); x.fill.classList.toggle('faint', t.faint); x.fill.style.fill = now ? t.fill : '';
       x.el.classList.toggle('on', now); x.el.style.color = now ? t.contrast : '';
     });

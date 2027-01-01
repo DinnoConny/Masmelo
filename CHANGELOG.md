@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.4.6] - 2027-01-01
+
+### Corregido
+
+- Los pinceles de la rueda responden hasta el borde visible. Un pequeño deslizamiento al elegirlos o abrir su menú ya no mueve la rueda.
+
 ## [0.4.5] - 2027-01-01
 
 ### Corregido

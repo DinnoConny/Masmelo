@@ -3,7 +3,7 @@
 import { clamp, debounce } from '../../core/util.js';
 import { icon as iconEl } from '../../core/ui.js';
 import { icons } from '../../core/icons.js';
-import { VALUES, placeWheel, settle, stripByWheel, stripByBar, dockAt, toCorner, stepSize, fitScale, fineGain, detent, isLight, isFaint, labelInk, sampleWidth, cellWidth, DISC, MIN_SCALE } from './geometry.js';
+import { VALUES, placeWheel, settle, stripByWheel, stripByBar, dockAt, toCorner, stepSize, fitScale, fineGain, detent, isLight, isFaint, labelInk, sampleWidth, cellWidth, DISC, R1, MIN_SCALE } from './geometry.js';
 import { ICONS, glyphOf } from './glyphs.js';
 import { gestures, roving } from './gestures.js';
 import { createSampler } from './sample.js';
@@ -249,8 +249,13 @@ export function install(app) {
     view.el.querySelector('.lifted')?.classList.remove('lifted');
   }
   const actions = {
-    // En los botones se tolera el temblor de casi media ranura. El borde sigue siendo el asa precisa.
-    slop: (part, pen) => (scrubs(part) ? (pen ? 16 : SCRUB_START) : !part || part === 'rim' ? 7 : 20),
+    slop(part, pen) {
+      if (!part || part === 'rim') return 7;
+      // Desde un pincel hay que recorrer el ancho del anillo para mover la rueda.
+      if (mode === 'wheel' && isSlot(part) && !lifted) return (DISC - R1) * pos.scale;
+      if (scrubs(part)) return pen ? 16 : SCRUB_START;
+      return 20;
+    },
     press(part) { if (isSlot(part)) view.aim?.(indexOf(part)); },
     release() { view.aim?.(); },
     tap(part) {
