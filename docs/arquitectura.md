@@ -72,7 +72,7 @@ Los objetos conservan sus trazos y el identificador de plantilla en `figure`. La
 - La goma de corte consulta el índice espacial con `scene.visit`. `scene.hideMore` oculta los elementos afectados durante el gesto. Los fragmentos cortados vuelven a ser trazos independientes.
 - Los pinceles antiguos `mask-hard` y `mask-soft` se conservan para interpretar y exportar dibujos previos. No están disponibles como herramientas ni se incluyen en la selección.
 - Si `assets.ready()` está cargando una imagen cuando el lienzo llama a `bitmap()`, ambos comparten la carga y se emite `asset:ready` para sustituir el marcador provisional.
-- `color/labels.js` genera una lámina de rótulos a la resolución del dispositivo. Al girar la carta solo cambian sus posiciones.
+- `color/chart.js` dibuja las muestras en un lienzo que gira mediante CSS. `color/chart-view.js` muestra una etiqueta para el tono que se consulta. La separación visual entre muestras conserva el área táctil de cada sector.
 
 ## Ajustes del documento
 

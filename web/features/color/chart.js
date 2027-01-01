@@ -103,14 +103,27 @@ export function renderChart(cells, unit, dpr) {
   canvas.width = canvas.height = Math.ceil(R * 2 * k);
   const ctx = canvas.getContext('2d');
   ctx.setTransform(k, 0, 0, k, R * k, R * k);
-  // Las celdas se tocan: cada una se mete un pelo bajo la siguiente para que no asome una línea.
-  const trace = (c, over) => { const o = over / (c.r0 * unit); ctx.beginPath(); ctx.arc(0, 0, c.r1 * unit, c.a0, c.a1 + o); ctx.arc(0, 0, c.r0 * unit - over, c.a1 + o, c.a0, true); ctx.closePath(); };
-  const edge = (c) => cells.some((n) => n !== c && n.group === c.group && Math.abs(n.a0 - c.a1) < 1e-6 && n.r0 <= c.r0 + 1e-6 && n.r1 >= c.r1 - 1e-6);
-  for (const c of [...cells].sort((a, b) => b.r0 - a.r0 || a.a0 - b.a0)) { trace(c, edge(c) ? 0.6 : 0); ctx.fillStyle = c.hex; ctx.fill(); }
-  const white = findColor(cells, '#ffffff');
-  if (white) {
-    trace({ ...white, a0: white.a0 + 0.003, a1: white.a1 - 0.003, r0: white.r0 + 0.01, r1: white.r1 - 0.01 }, 0);
-    ctx.strokeStyle = 'rgba(40,36,33,.16)'; ctx.lineWidth = 1; ctx.stroke();
+  // El espacio entre muestras es solo visual. El área táctil conserva todo el sector.
+  const inset = unit * 0.009, corner = unit * 0.038;
+  for (const c of cells) {
+    const inner = c.r0 * unit + inset, outer = c.r1 * unit - inset;
+    const start = c.a0 + inset / inner, end = c.a1 - inset / inner;
+    const point = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
+    const mid = (inner + outer) / 2;
+    ctx.beginPath();
+    ctx.moveTo(...point(mid, start));
+    ctx.arcTo(...point(outer, start), ...point(outer, start + corner * 2 / outer), corner);
+    ctx.arc(0, 0, outer, start + corner / outer, end - corner / outer);
+    ctx.arcTo(...point(outer, end), ...point(mid, end), corner);
+    ctx.arcTo(...point(inner, end), ...point(inner, end - corner * 2 / inner), corner);
+    ctx.arc(0, 0, inner, end - corner / inner, start + corner / inner, true);
+    ctx.arcTo(...point(inner, start), ...point(mid, start), corner);
+    ctx.closePath();
+    ctx.fillStyle = c.hex;
+    ctx.fill();
+    if (c.hex === '#ffffff') {
+      ctx.strokeStyle = 'rgba(40,36,33,.16)'; ctx.lineWidth = 1; ctx.stroke();
+    }
   }
   return { canvas, R };
 }

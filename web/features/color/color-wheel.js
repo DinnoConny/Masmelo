@@ -7,7 +7,6 @@ import { parseColor, hexToHsl, hslToHex, luma, colorName } from './convert.js';
 import { VIVID, FIRST, buildChart, renderChart, findColor, nearest, centreOf, outer } from './chart.js';
 import { unitFor, optionsRadius, visible, facing, cornerFor } from './place.js';
 import { createChartView } from './chart-view.js';
-import { makeLabels } from './labels.js';
 import { createArcs } from './arcs.js';
 import { createCard } from './card.js';
 import { press } from './press.js';
@@ -23,7 +22,7 @@ let sheet = null, redraw = 0;
 const idle = (fn) => (window.requestIdleCallback ?? ((f) => setTimeout(f, 300)))(fn);
 /** Imagen de la carta. Se guarda; a otra medida se estira la que hay y se rehace en un rato libre. */
 export function chartSheet(unit, ready) {
-  const dpr = clamp(window.devicePixelRatio || 1, 1, 2), make = () => { sheet = { unit, dpr, labels: makeLabels(cells, unit, dpr), ...renderChart(cells, unit, dpr) }; };
+  const dpr = clamp(window.devicePixelRatio || 1, 1, 2), make = () => { sheet = { unit, dpr, ...renderChart(cells, unit, dpr) }; };
   if (!sheet) make();
   else if (sheet.dpr !== dpr || Math.abs(sheet.unit - unit) > 1) { const mine = ++redraw; idle(() => { if (mine === redraw) { make(); ready?.(sheet); } }); }
   return sheet;
@@ -71,7 +70,7 @@ export function createColorWheel(app, store, picker) {
     const option = (id, title, face, onclick) => h('button.cw-option', { type: 'button', title, 'aria-label': title, dataset: { mode: id }, onclick }, face.startsWith('color-') || face === 'picker' ? icon(face, 22) : face);
     const options = [
       option('saved', 'Recientes y paletas', 'color-star', () => toggleCard()),
-      option('chart', 'Carta de color', 'CARTA', () => setMode('chart')), option('hsl', 'Tono, saturación y luz', 'HSL', () => setMode('hsl')), option('rgb', 'Rojo, verde y azul', 'RGB', () => setMode('rgb')),
+      option('chart', 'Carta de color', 'Carta', () => setMode('chart')), option('hsl', 'Tono, saturación y luz', 'HSL', () => setMode('hsl')), option('rgb', 'Rojo, verde y azul', 'RGB', () => setMode('rgb')),
       !covered && option('picker', 'Tomar un color del dibujo', 'picker', pickFromCanvas),
     ].filter(Boolean);
     const bar = h('div.cw-options', { role: 'group', 'aria-label': 'Modo de color' }, options);

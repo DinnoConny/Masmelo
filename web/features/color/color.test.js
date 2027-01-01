@@ -1,7 +1,6 @@
 import { test, assert, eq, near, mount, drag, pixel, wait } from '../../tests/harness.js';
 import { hexToHsl, hslToHex, parseColor, oklchToHex, hexToOklch, hexToRgb, colorName, labelInk } from './convert.js';
-import { makeLabels, placeLabels } from './labels.js';
-import { FIRST, buildChart, cellAt, centreOf, findColor, nearest, neighbour, outer } from './chart.js';
+import { FIRST, buildChart, renderChart, cellAt, centreOf, findColor, nearest, neighbour, outer } from './chart.js';
 import { unitFor, optionsRadius, visible, cornerFor, flingSpeed, glide, turnBetween } from './place.js';
 import * as P from './palettes.js';
 
@@ -48,23 +47,20 @@ test('la carta encuentra la celda bajo el lápiz, la más parecida y la vecina',
   const c = code('Az15'); eq(neighbour(cells, c, 0, 1).code, 'Az14'); eq(neighbour(cells, c, 0, -1).code, 'Az16'); eq(neighbour(cells, neighbour(cells, c, 1, 0), -1, 0).code, 'Az15');
   for (const dir of [1, -1]) { let at = code('Ne1'); const seen = new Set(); while (!seen.has(at)) { seen.add(at); at = neighbour(cells, at, dir, 0); } eq(seen.size, cells.filter((x) => x.group === 'vivid').length, 'da la vuelta entera'); }
 });
-test('los rótulos se mantienen horizontales al girar y contrastan en todos los tonos', () => {
+test('las marcas contrastan y cada muestra conserva su color sin rótulos', () => {
   for (const c of cells) {
     const [r, g, b] = hexToRgb(c.hex).map((v) => v <= 10 ? v / (255 * 12.92) : ((v / 255 + 0.055) / 1.055) ** 2.4);
     const l = 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
     assert((labelInk(c.hex) === '#fff' ? 1.05 / l : l / 0.05) >= 4.5, c.code);
   }
-  const c = code('Ve25'), layer = document.createElement('canvas'), origin = { x: 200, y: 200 };
   for (const dpr of [1, 2]) {
-    const atlas = makeLabels([c], 84, dpr), { w, h } = atlas;
-    const paint = placeLabels(layer, atlas, origin, 510, 84, dpr), { r, a } = centreOf(c);
-    const pixels = (canvas, x, y) => [...canvas.getContext('2d').getImageData(x, y, w, h).data];
-    const glyphs = pixels(atlas.atlas, 0, 0);
-    assert(glyphs.some(Boolean));
-    for (const t of [0, Math.PI / 4, Math.PI / 2]) {
-      paint(t - a);
-      const px = (n, size) => Math.round((200 + n * r * 84) * dpr - size / 2);
-      eq(pixels(layer, px(Math.cos(t), w), px(Math.sin(t), h)), glyphs);
+    const unit = 84, { canvas, R } = renderChart(cells, unit, dpr);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    for (const c of cells) {
+      const { r, a } = centreOf(c);
+      const x = Math.floor((R + unit * r * Math.cos(a)) * dpr), y = Math.floor((R + unit * r * Math.sin(a)) * dpr);
+      const pixels = ctx.getImageData(x - 5, y - 5, 10, 10).data, rgb = [...hexToRgb(c.hex), 255];
+      assert(pixels.every((v, i) => v === rgb[i % 4]), c.code);
     }
   }
 });
@@ -142,6 +138,7 @@ test('señalar un tono amplía el código y el hexadecimal sin elegirlo ni imped
   app.features.color.open(AT, { mode: 'chart' });
   const s = $(app, '.cw-surface'), hint = $(app, '.cw-hint'), c = code('Az15'), p = spot(app, c);
   fire(s, 'pointermove', ...p, { pointerType: 'mouse' });
+  assert(!$(app, '.cw-codes') && app.root.querySelectorAll('.cw-chart canvas').length === 1);
   assert(!hint.hidden && hint.textContent.includes(c.code) && hint.textContent.includes(c.hex.toUpperCase()));
   fire(s, 'pointerleave'); assert(hint.hidden);
   fire(s, 'pointerdown', ...p); assert(!hint.hidden);

@@ -18,7 +18,7 @@ La rueda reúne ocho ranuras. Cada una recuerda su herramienta, su color, su tam
 
 Las teclas `1` a `8` eligen la ranura. Si el lápiz tiembla un poco al tocar una herramienta, la rueda conserva el toque. Para reordenar las ranuras, mantén pulsada una y arrástrala.
 
-Los códigos de los colores permanecen horizontales al girar la carta. Señala una muestra o tócala para ver su código y valor hexadecimal ampliados.
+Un aro marca el tono elegido y un punto identifica los favoritos. Señala una muestra para consultar su valor hexadecimal y su código. En una pantalla táctil, la etiqueta aparece al tocar el color y se oculta al girar la carta.
 
 ## Gestos
 
