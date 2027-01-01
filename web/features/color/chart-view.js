@@ -2,6 +2,7 @@
 // y un toque elige la celda que haya debajo.
 
 import { h } from '../../core/ui.js';
+import { PEN_SLOP } from '../../core/contact.js';
 import { colorName, labelInk } from './convert.js';
 import { cellAt, centreOf, neighbour } from './chart.js';
 import { turnBetween, flingSpeed, glide } from './place.js';
@@ -73,13 +74,13 @@ export function createChartView({ cells, surface, centre, tap, hold }) {
   }
 
   const polar = (e) => { const c = centre(), x = e.clientX - c.x, y = e.clientY - c.y; return { x, y, r: Math.hypot(x, y), a: Math.atan2(y, x) }; };
-  function down(e) {
-    if (e.button || (drag && !(e.pointerType === 'pen' && drag.type !== 'pen'))) return;
+  function down(e, pen) {
+    if (e.button || (drag && !(pen && !drag.pen))) return;
     if (drag) finish(null);
     const caught = Math.abs(speed) > 0.0006, p = polar(e);              // tocarla en marcha solo la para
     halt();
     try { surface.setPointerCapture(e.pointerId); } catch { /* puntero sintético */ }
-    const cell = cellAt(cells, p.x / unit, p.y / unit, turn), mine = drag = { id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, last: p.a, spin: false, caught, samples: [], cell, r: p.r / unit };
+    const cell = cellAt(cells, p.x / unit, p.y / unit, turn), mine = drag = { id: e.pointerId, pen, x: e.clientX, y: e.clientY, last: p.a, spin: false, caught, samples: [], cell, r: p.r / unit };
     preview(caught ? null : cell);
     if (cell && !caught) mine.timer = setTimeout(() => { if (drag === mine && !mine.spin) { finish(null); hold(cell); } }, HOLD_MS);
   }
@@ -94,7 +95,7 @@ export function createChartView({ cells, surface, centre, tap, hold }) {
     if (e.pointerId !== drag.id) return;
     const p = polar(e);
     if (!drag.spin) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) <= SLOP) return;
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) <= (drag.pen ? PEN_SLOP : SLOP)) return;
       clearTimeout(drag.timer); preview(null); drag.spin = true; surface.classList.add('spinning');
     } else if (p.r > 30) rotate(turn + turnBetween(drag.last, p.a));    // junto al eje el ángulo no es fiable
     drag.last = p.a; drag.samples.push({ turn, time: e.timeStamp });

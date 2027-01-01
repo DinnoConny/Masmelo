@@ -1,6 +1,8 @@
 // Respuesta a la presión y zona de prueba del lápiz.
 // Se aplica al capturar: cambiarla no toca los trazos ya dibujados. Con «Normal» y la curva a 0, la presión queda tal cual.
 
+import { isPen, lean as orientation } from '../../core/contact.js';
+
 /** prefs.pressureCurve va de −1 (firme) a 1 (suave). */
 export const applyCurve = (p, curve = 0) => (p <= 0 ? 0 : p >= 1 ? 1 : p ** (2 ** (-curve * 1.6)));
 
@@ -15,11 +17,6 @@ export function applyTouch(p, touch = 'normal') {
 }
 export const respond = (p, prefs) => (prefs.get('pressure', true) ? applyCurve(applyTouch(p, prefs.get('pressureTouch', 'normal')), prefs.get('pressureCurve', 0)) : 0.5);
 
-const degrees = (e) => {
-  if (Number.isFinite(e.altitudeAngle)) return 90 - (e.altitudeAngle * 180) / Math.PI;
-  const tan = (d) => Math.tan((Math.min(89, Math.max(-89, d || 0)) * Math.PI) / 180);
-  return (Math.atan(Math.hypot(tan(e.tiltX), tan(e.tiltY))) * 180) / Math.PI;
-};
 const percent = (v) => `${Math.round(v * 100)} %`;
 
 /** Zona para probar el lápiz. Dibuja con el pincel de pluma si está; no toca el documento. */
@@ -33,8 +30,8 @@ export function createTestPad(app) {
   let points = null, low = 1, high = 0, raf = 0, before = null, start = 0;
 
   function add(e) {
-    const r = canvas.getBoundingClientRect(), pen = e.pointerType === 'pen', raw = pen ? (e.pressure > 0 ? e.pressure : points.at(-4) ?? 0) : 0.5, p = pen ? respond(raw, prefs) : 0.5;
-    const tilt = pen ? degrees(e) : 0;
+    const r = canvas.getBoundingClientRect(), pen = isPen(e), raw = pen ? (e.pressure > 0 ? e.pressure : points.at(-4) ?? 0) : 0.5, p = pen ? respond(raw, prefs) : 0.5;
+    const tilt = pen ? (orientation(e).tilt ?? 0) * 90 : 0;
     points.push(e.clientX - r.left, e.clientY - r.top, p, prefs.get('tilt', true) ? tilt / 90 : 0, 0, e.timeStamp - start);
     if (!pen) { info.textContent = 'Con el dedo o el ratón la presión es siempre la misma y el ancho sigue la velocidad'; return; }
     low = Math.min(low, raw); high = Math.max(high, raw);

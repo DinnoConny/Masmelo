@@ -1,5 +1,6 @@
 // Selección: herramienta (lazo y selector), gestos sobre lo seleccionado y piezas de interfaz.
 
+import { isPen } from '../../core/contact.js';
 import { boundsOfPairs, containsPoint, intersects, pointInPolygon } from '../../core/geom.js';
 import { createTransformer } from './transformer.js';
 import { createActions } from './actions.js';
@@ -25,7 +26,7 @@ export function install(app) {
 
   // Segundo dedo apoyado mientras trabaja el lápiz. La palma deja una huella grande o pegada a la punta.
   const fingers = new Map();
-  stage.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && Math.max(e.width, e.height) < 46) fingers.set(e.pointerId, [e.clientX, e.clientY]); }, true);
+  stage.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !isPen(e) && Math.max(e.width, e.height) < 46) fingers.set(e.pointerId, [e.clientX, e.clientY]); }, true);
   for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, (e) => fingers.delete(e.pointerId), true);
   const secondFinger = (ev) => {
     if (ev.pointerType !== 'pen' || !fingers.size) return false;

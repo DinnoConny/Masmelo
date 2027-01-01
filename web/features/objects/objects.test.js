@@ -110,7 +110,11 @@ test('arrastrar una ficha al lienzo inserta donde se suelta; con el dedo tambié
     const { app, api, $ } = await start(), p = { pointerType };
     $('[data-pack="formas"]').click();
     const t = $('[data-id="formas/circulo"]'), r = t.getBoundingClientRect(), x = r.left + 20, y = r.top + 20;
-    point(t, 'pointerdown', x, y, p); point(t, 'pointermove', x - 30, y, p); assert(app.root.querySelector('.obj-ghost'), 'sin fantasma');
+    point(t, 'pointerdown', x, y, p);
+    if (pointerType === 'pen') {
+      point(t, 'pointermove', x - 15, y, p); assert(!app.root.querySelector('.obj-ghost'), 'arrastre involuntario');
+    }
+    point(t, 'pointermove', x - 30, y, p); assert(app.root.querySelector('.obj-ghost'), 'sin fantasma');
     point(t, 'pointermove', 150, 420, p); point(t, 'pointerup', 150, 420, p); t.click(); await wait(10);
     eq(app.doc.size, 1, pointerType); assert(!app.root.querySelector('.obj-ghost')); assert(!api.panel.open);
     const c = center(app.kinds.boundsOf(app.doc.all())); near(c[0], 150, 1); near(c[1], 420, 1); app.destroy();

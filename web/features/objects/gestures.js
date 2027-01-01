@@ -1,6 +1,8 @@
 // Toque, pulsación larga y arrastre sobre una ficha, con ratón, dedo o lápiz.
 // En vertical manda el desplazamiento del panel (touch-action: pan-y); en horizontal se arrastra la ficha.
 
+import { isPen, PEN_SLOP } from '../../core/contact.js';
+
 const HOLD_MS = 460, SLOP = 8;
 
 /** handlers: { tap(), menu({ x, y }), drag: { start(e), move(e), end(e), cancel() } } */
@@ -18,6 +20,7 @@ export function tileGesture(el, { tap, menu, drag }) {
     if (e.button || !e.isPrimary) return;
     swallow = false;
     const { clientX: x0, clientY: y0, pointerId } = e, direct = e.pointerType === 'mouse';
+    const slop = isPen(e) ? PEN_SLOP : SLOP;
     let dragging = false;
     let hold = direct ? 0 : setTimeout(() => { swallow = true; done(); menu?.({ x: x0, y: y0 }); }, HOLD_MS);
     const mine = (ev) => ev.pointerId === pointerId;
@@ -25,8 +28,8 @@ export function tileGesture(el, { tap, menu, drag }) {
       if (!mine(ev)) return;
       if (!dragging) {
         const dx = Math.abs(ev.clientX - x0), dy = Math.abs(ev.clientY - y0);
-        if (Math.hypot(dx, dy) > SLOP) clearTimeout(hold);
-        if (!drag || !(direct ? Math.hypot(dx, dy) > SLOP : dx > SLOP || dy > SLOP * 3)) return;
+        if (Math.hypot(dx, dy) > slop) clearTimeout(hold);
+        if (!drag || !(direct ? Math.hypot(dx, dy) > slop : dx > slop || dy > SLOP * 3)) return;
         dragging = swallow = true;
         try { el.setPointerCapture(pointerId); } catch { /* puntero sintético */ }
         drag.start(ev);

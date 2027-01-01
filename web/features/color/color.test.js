@@ -183,6 +183,22 @@ test('tocar elige aunque tiemble 8 px y no cierra; fallar entre anillos tampoco'
   tap(s, around(2.99 * unitFor(100, innerWidth, innerHeight))(0.4)); assert(app.features.color.isOpen, 'entre anillos');
   app.features.color.close(); eq(app.prefs.get('recentColors')[0], code('Gn4').hex); app.destroy();
 });
+test('el lápiz inclinado elige la muestra inicial aunque se desplace o se anuncie como dedo', async () => {
+  const app = await withSquare(); app.features.color.open(AT, { mode: 'chart' });
+  const s = $(app, '.cw-surface');
+  for (const [id, pointerType, tiltX] of [['Ro26', 'pen', 42], ['Ve25', 'touch', 28], ['Gn4', 'touch', 0]]) {
+    const c = code(id), [x, y] = spot(app, c);
+    fire(s, 'pointermove', x, y, { pointerType: 'pen', tiltX: 35 });
+    const o = { pointerType, tiltX, width: 3, height: 4 };
+    fire(s, 'pointerdown', x, y, o);
+    fire(s, 'pointermove', x + 15, y + 8, o);
+    assert(!s.classList.contains('spinning'));
+    fire(s, 'pointerup', x + 15, y + 8, o);
+    await wait(320); eq(app.style.get().color, c.hex, id);
+  }
+  tap(s, [780, 590], { width: 55, height: 48 }); assert(app.features.color.isOpen);
+  app.destroy();
+});
 for (const pointerType of ['pen', 'touch']) test(`arrastrar gira 1:1 con ${pointerType}, sigue por impulso y no elige`, async () => {
   const app = await withSquare(), before = app.style.get().color, o = { pointerType }; app.features.color.open(AT, { mode: 'chart' }); await wait(260);
   const s = $(app, '.cw-surface'), on = around(300), t0 = turnOf(app);
@@ -251,6 +267,12 @@ test('paletas: guardar en un hueco, elegir, arrastrar, quitar y empezar otra', a
   const app = await withSquare(); app.prefs.set('palettes', [{ id: 'a', name: 'A', colors: ['#112233', ...Array(7).fill(null)] }]);
   const colors = (i = 0) => app.prefs.get('palettes')[i].colors, slot = (i) => $(app, `.cw-dot[data-pal="a"][data-i="${i}"]`);
   app.style.set({ color: '#abcdef' }); app.features.color.open(AT, { mode: 'palettes' }); await wait(200);
+  const [x, y] = mid(slot(0)), pen = { pointerType: 'pen', tiltX: 36 };
+  fire(slot(0), 'pointerdown', x, y, pen);
+  fire(slot(0), 'pointermove', x + 14, y + 8, pen);
+  assert(!$(app, '.cw-ghost'));
+  fire(slot(0), 'pointerup', x + 14, y + 8, pen); eq(app.style.get().color, '#112233');
+  app.style.set({ color: '#abcdef' });
   tap(slot(1)); eq(colors()[1], '#abcdef'); tap(slot(0)); eq(app.style.get().color, '#112233');
   const move = (from, to) => { const p = mid(from); fire(from, 'pointerdown', ...p); fire(from, 'pointermove', p[0] + 20, p[1]); fire(from, 'pointermove', ...to); fire(from, 'pointerup', ...to); };
   move(slot(0), mid(slot(1))); eq(colors().slice(0, 2), ['#abcdef', '#112233']); assert(!$(app, '.cw-ghost'));

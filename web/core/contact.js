@@ -20,9 +20,11 @@ export const sizeOf = (e) => Math.max(real(e.width) ? e.width : 0, real(e.height
 export function lean(e) {
   const tan = (deg) => Math.tan((clamp(real(deg) ? deg : 0, -89, 89) * Math.PI) / 180), tx = tan(e.tiltX), ty = tan(e.tiltY);
   const tilts = real(e.tiltX) || real(e.tiltY);
+  // Algunos navegadores dejan la altitud en el valor inicial incluso con ejes válidos.
+  const axes = !!(tx || ty) && (!real(e.altitudeAngle) || e.altitudeAngle <= 0 || e.altitudeAngle >= RIGHT - 1e-6);
   return {
-    tilt: real(e.altitudeAngle) ? clamp(1 - e.altitudeAngle / RIGHT, 0, 1) : tilts ? Math.atan(Math.hypot(tx, ty)) / RIGHT : null,
-    azimuth: real(e.azimuthAngle) ? e.azimuthAngle : tx || ty ? (Math.atan2(ty, tx) + TURN) % TURN : null,
+    tilt: !axes && real(e.altitudeAngle) && e.altitudeAngle > 0 ? clamp(1 - e.altitudeAngle / RIGHT, 0, 1) : tilts ? Math.atan(Math.hypot(tx, ty)) / RIGHT : null,
+    azimuth: !axes && real(e.azimuthAngle) ? e.azimuthAngle : tx || ty ? (Math.atan2(ty, tx) + TURN) % TURN : null,
   };
 }
 /** Presión medida, o null. Sin sensor, los contactos táctiles dicen siempre 0, 0,5 o 1. */
@@ -33,7 +35,10 @@ export function pressureOf(e) {
   return e.pointerType === 'touch' && p < 1 && p !== 0.5 ? p : null;
 }
 /** Un dedo no informa inclinación. */
-export const tilted = (e) => (lean(e).tilt ?? 0) > 0.01 && !(e.altitudeAngle === 0);
+export const tilted = (e) => (lean(e).tilt ?? 0) > 0.01;
+export const isPen = (e) => e.pointerType === 'pen' || (e.pointerType === 'touch' && tilted(e));
+// Tolerancia de botones y muestras. Nunca filtra los puntos de un trazo.
+export const PEN_SLOP = 20;
 
 /** Huella más ancha que aún puede ser la punta. profile: { size, force } de los dedos de este equipo, o null. */
 export const narrowest = (profile) => (profile?.size > HAIR ? Math.min(15, profile.size * 0.3) : SLIM);

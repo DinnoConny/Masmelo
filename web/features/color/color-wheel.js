@@ -9,6 +9,7 @@ import { unitFor, optionsRadius, visible, facing, cornerFor } from './place.js';
 import { createChartView } from './chart-view.js';
 import { createArcs } from './arcs.js';
 import { createCard } from './card.js';
+import { isPen, SLIM, sizeOf } from '../../core/contact.js';
 import { press } from './press.js';
 import * as ops from './palettes.js';
 
@@ -30,7 +31,11 @@ export function chartSheet(unit, paper, ready) {
 
 export function createColorWheel(app, store, picker) {
   const { ui, style, prefs, events, root } = app;
-  let live = null, penAt = -Infinity;
+  let live = null, penAt = -Infinity, tipX = 0, tipY = 0;
+  function noteTip(e) {
+    if (!isPen(e)) return;
+    penAt = e.timeStamp; tipX = e.clientX; tipY = e.clientY;
+  }
   const round = () => (app.features.wheel?.mode ?? 'wheel') === 'wheel';
   const toolWheel = () => (round() ? app.features.wheel?.center?.() ?? null : null);
   const paperColor = () => /^#/.test(app.doc.settings.background ?? '') ? app.doc.settings.background : '#ffffff';
@@ -200,15 +205,19 @@ export function createColorWheel(app, store, picker) {
     // ---- entrada, abrir y cerrar ----
     const ac = new AbortController(), on = (node, type, fn, opts) => node.addEventListener(type, fn, { ...opts, signal: ac.signal });
     let blocked = false;                                              // el toque que cierra un menú no cierra también la rueda
-    on(window, 'pointerdown', (e) => { blocked = !!root.querySelector('.popover'); if (e.pointerType === 'pen') penAt = e.timeStamp; }, { capture: true });
-    on(window, 'pointermove', (e) => { if (e.pointerType === 'pen') penAt = e.timeStamp; }, { capture: true, passive: true });
+    on(window, 'pointerdown', (e) => { blocked = !!root.querySelector('.popover'); noteTip(e); }, { capture: true });
+    on(window, 'pointermove', noteTip, { capture: true, passive: true });
     const onKnob = (e) => e.target.closest?.('.cw-knob');
     on(el, 'mousedown', (e) => { if (!e.target.matches('input')) { e.preventDefault(); if (document.activeElement?.closest?.('.cw, .cw-front') && document.activeElement.matches('input')) document.activeElement.blur(); } });
     on(el, 'contextmenu', (e) => e.preventDefault());
     on(el, 'pointerdown', (e) => {
-      if (blocked || (e.target !== surface && !onKnob(e)) || (e.pointerType === 'touch' && e.timeStamp - penAt < PALM_MS)) return;      // la palma junto al lápiz no cuenta
+      if (blocked || (e.target !== surface && !onKnob(e))) return;
+      // Una punta fina junto al último punto de vuelo no es la palma.
+      const recent = e.timeStamp - penAt < PALM_MS;
+      const pen = isPen(e) || (e.pointerType === 'touch' && recent && sizeOf(e) <= SLIM && Math.hypot(e.clientX - tipX, e.clientY - tipY) <= 24);
+      if (e.pointerType === 'touch' && recent && !pen) return;
       if (now === 'chart' && Math.hypot(e.clientX - centre.x, e.clientY - centre.y) > REACH * unit + 12) { close(); return; }
-      view.down(e);
+      view.down(e, pen);
     });
     on(el, 'pointermove', (e) => view.move(e)); on(el, 'pointerup', (e) => view.up(e));
     on(surface, 'pointerleave', () => view.leave?.());

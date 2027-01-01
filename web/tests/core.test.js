@@ -280,6 +280,31 @@ function fireAt(app, ms, name, x, y, o = {}) {
 }
 const finish = async (app) => { await wait(130); eq(app.input.busy, false, 'sigue ocupado'); app.destroy(); };
 
+test('lápiz inclinado: los ejes válidos prevalecen si la altitud se queda vacía o vertical', () => {
+  for (const altitudeAngle of [0, Math.PI / 2, NaN]) {
+    const e = { ...wide, altitudeAngle, azimuthAngle: 0, tiltX: 0, tiltY: 45 };
+    eq(penClue(e), 'pen'); near(lean(e).tilt, 0.5, 0.01); near(lean(e).azimuth, Math.PI / 2, 0.01);
+    eq(penClue({ ...e, tiltY: 0 }), 'no');
+  }
+});
+test('lápiz inclinado: una huella que crece con inclinación conserva el trazo', async () => {
+  const r = await scribe({ fingerProfile: { size: 24, force: false } }), t = performance.now(), center = r.app.view.center;
+  fireAt(r.app, t, 'pointerdown', 100, 100, asTouch);
+  fireAt(r.app, t + 10, 'pointermove', 120, 100, { ...wide, tiltX: 42 });
+  fireAt(r.app, t + 20, 'pointermove', 160, 100, wide);
+  fireAt(r.app, t + 25, 'pointerup', 160, 100, wide);
+  eq(r.kept().length, 1); eq(r.xs(), [100, 120, 160]); eq(r.app.view.center, center);
+  await finish(r.app);
+});
+test('lápiz inclinado: el perfil de los dedos no descarta un contacto junto a la punta', async () => {
+  const r = await scribe({ fingerAction: 'pan', fingerProfile: { size: 20, force: false } });
+  const t = performance.now(), o = { ...asTouch, width: 10, height: 8 };
+  fireAt(r.app, t, 'pointermove', 90, 100, { buttons: 0, pressure: 0, tiltY: 35 });
+  fireAt(r.app, t + 8, 'pointerdown', 100, 100, o);
+  fireAt(r.app, t + 16, 'pointermove', 145, 100, o);
+  fireAt(r.app, t + 24, 'pointerup', 145, 100, o);
+  eq(r.kept().length, 1); eq(r.xs(), [100, 145]); await finish(r.app);
+});
 test('lápiz a: el tipo cambia a mitad con el mismo id, y se conserva la presión', async () => {
   for (const type of ['touch', 'mouse']) {
     const { app, strokes, xs } = await scribe(), flip = { pointerType: type, pressure: type === 'mouse' ? 0 : 1 };

@@ -2,7 +2,7 @@
 // tarda, responde la copia guardada. Las bibliotecas de vendor/ no cambian: se guardan la
 // primera vez que se usan y después salen de la copia. /api nunca se guarda.
 
-const CACHE = 'masmelo-app-6', VENDOR = 'masmelo-vendor-1';
+const CACHE = 'masmelo-app-7', VENDOR = 'masmelo-vendor-1';
 const SCOPE = new URL(self.registration.scope);
 const SHELL = ['./', 'manifest.webmanifest', 'assets/icon.svg', 'assets/icon-192.png',
   'assets/icon-512.png', 'assets/icon-maskable-512.png'];

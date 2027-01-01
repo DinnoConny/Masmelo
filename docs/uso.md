@@ -18,7 +18,7 @@ La rueda reúne ocho ranuras. Cada una recuerda su herramienta, su color, su tam
 
 Las teclas `1` a `8` eligen la ranura. Si el lápiz tiembla un poco al tocar una herramienta, la rueda conserva el toque. Para reordenar las ranuras, mantén pulsada una y arrástrala.
 
-Un aro marca el tono elegido y un punto identifica los favoritos. Señala una muestra para consultar su valor hexadecimal y su código. En una pantalla táctil, la etiqueta aparece al tocar el color y se oculta al girar la carta.
+Los tonos que se confunden con el papel llevan un borde fino. Un aro marca el tono elegido y un punto identifica los favoritos. Señala una muestra para consultar su valor hexadecimal y su código. En una pantalla táctil, la etiqueta aparece al tocar el color y se oculta al girar la carta. Si el lápiz se desplaza un poco al apoyarlo, se conserva la muestra que tocaste primero. Para girar la carta, haz un arrastre más amplio.
 
 ## Gestos
 
@@ -35,6 +35,8 @@ Un aro marca el tono elegido y un punto identifica los favoritos. Señala una mu
 Los gestos, el uso de los dedos y la curva de presión del lápiz se cambian en **Ajustes**.
 
 ## Ajustar y probar el lápiz
+
+La zona de prueba muestra la presión y la inclinación. Prueba primero con el lápiz vertical y después inclínalo como al escribir.
 
 En **Ajustes → Lápiz → Sensibilidad**, prueba **Suave** si tienes que apretar demasiado o **Fuerte** si el trazo engorda enseguida. El ajuste solo afecta a los trazos nuevos.
 

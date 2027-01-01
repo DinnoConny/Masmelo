@@ -13,7 +13,7 @@
 // palma apoyada). Si solo es fino y un dedo hace lo automático, dibuja; con un segundo contacto pasa a ser un gesto.
 
 import { clamp } from './util.js';
-import { HOLD, SLIM, sizeOf, narrowest, lean, pressureOf, tilted, penClue, learnFingers, reaches, releaseSpeed, ease } from './contact.js';
+import { HOLD, SLIM, sizeOf, narrowest, lean, pressureOf, tilted, isPen, penClue, learnFingers, reaches, releaseSpeed, ease } from './contact.js';
 
 const SLOP = 7;             // px que puede temblar un toque
 const TAP_MS = 320;
@@ -182,9 +182,13 @@ export function createInput({ stage, view, tools, prefs, events, commands, motio
     s.lost = false;
     if (id !== s.id) { s.id = id; s.ids.add(id); shadows.delete(id); capture(id); }
   }
+  function confirmPen(s) {
+    s.guess = false;
+    if (!penSeen()) prefs.set('penSeen', true);
+  }
   function penMove(e) {
     const s = stroke;
-    if (e.pointerType === 'pen') s.guess = false;
+    if (s.guess && isPen(e)) confirmPen(s);
     else if (s.guess && e.timeStamp - s.start.time < SETTLE_MS && sizeOf(e) > 2 * narrowest(prefs.get('fingerProfile', null))) return toFinger(e);
     if (e.pointerType === 'pen') s.main = { id: e.pointerId, time: e.timeStamp };
     else if (s.main && s.main.id !== e.pointerId && e.timeStamp - s.main.time < SILENT) return;       // el mismo contacto, contado dos veces
@@ -232,7 +236,7 @@ export function createInput({ stage, view, tools, prefs, events, commands, motio
   /** Otro pointerdown con un trazo de lápiz abierto. Devuelve true si no hay que hacer nada más con él. */
   function rejoins(e) {
     const s = stroke, [sx, sy] = local(e), d = gap({ sx, sy }, s.last), fits = reaches(s, sx, sy, e.timeStamp);
-    if (s.ids.has(e.pointerId) || e.pointerType === 'pen') {
+    if (s.ids.has(e.pointerId) || isPen(e)) {
       if (!fits) { if (e.pointerType !== 'pen') settle(true); return false; }
     } else {
       if (e.pointerType === 'mouse') return true;
@@ -278,7 +282,7 @@ export function createInput({ stage, view, tools, prefs, events, commands, motio
   function startsLate(e) {
     const id = e.pointerId, known = touches.get(id), pen = e.pointerType === 'pen' ? e.buttons > 0 || e.pressure > 0 : e.pointerType === 'touch' && tilted(e);
     if (pen && stroke && !stroke.pen && stroke.id === id && known) {
-      stroke.pen = true; touches.clear(); grip.pressure = grip.usual;
+      stroke.pen = true; confirmPen(stroke); touches.clear(); grip.pressure = grip.usual;
       return false;
     }
     if (stroke) return false;
@@ -357,6 +361,12 @@ export function createInput({ stage, view, tools, prefs, events, commands, motio
   /** ¿Este táctil es el lápiz? Con solo una huella fina, dibuja si el dedo está en automático y no es otro trozo de una palma apoyada. */
   function actsAsPen(e) {
     const profile = prefs.get('fingerProfile', null), resting = [...shadows.values()].map((t) => t.size);
+    // La huella inclinada puede superar el umbral aprendido de los dedos.
+    // Solo se amplía junto a la punta recién detectada, sin otro gesto en curso.
+    if (!touches.size && e.timeStamp - tip.time < 100 && sizeOf(e) <= SLIM) {
+      const [sx, sy] = local(e);
+      if (gap({ sx, sy }, tip) <= 24) return true;
+    }
     const clue = penClue(e, { near: atTip(e), profile, others: [...touches.values()].map((t) => t.size), resting });
     if (clue !== 'narrow') return clue === 'pen';
     return !stroke && penSeen() && prefs.get('fingerAction', 'auto') === 'auto' && (!resting.length || profile?.size > 4 || e.timeStamp - penAt >= PALM_MS);
