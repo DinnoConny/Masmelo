@@ -21,6 +21,7 @@ const KEEP = 400, SPARE = 10;      // px a partir de los que se suelta una loset
 const MAX_PIXELS = 16e6;            // tope de píxeles por lienzo: en pantallas enormes baja la nitidez, no la fluidez
 const MOVE_BUDGET = [1, 6], PATCH_BUDGET = 7, FREE_BUDGET = 11, WRITE_BUDGET = 6, REST_BUDGET = [13, 24], IDLE_BUDGET = 6;   // ms de pintado por cuadro
 const INK_MIN = 3, INK_MAX = 9, INK_STEPS = 256;
+const TIP_INTERVAL = 7;             // ms entre envíos anticipados al lienzo
 const LATE_FRAME = 24;              // ms entre cuadros a partir de los que se pinta menos
 const SYNC_MS = 10;                 // una zona que cueste más se pinta por trozos
 const SYNC_MAX = 4000;
@@ -141,18 +142,26 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
   // La punta comparte el cuadro con la escena si esta ya estaba esperando.
   // Cuando solo cambia la tinta se ahorra todo el recorrido de las losetas.
   const ink = new Set();
-  let inkFrame = 0, inkAt = -Infinity;
+  let inkFrame = 0, inkTimer = 0, inkAt = -Infinity, nextTip = -Infinity, sentEarly = false;
   function flushInk() {
+    if (inkTimer) { clearTimeout(inkTimer); inkTimer = 0; }
     if (inkFrame) { cancelAnimationFrame(inkFrame); inkFrame = 0; }
+    const start = performance.now();
     for (const paint of [...ink]) {
       if (!ink.delete(paint)) continue;
       try { paint(); } catch (err) { console.error('[tinta]', err); }
     }
+    // Si pintar cuesta mucho, dejar dos veces ese tiempo libre antes de
+    // adelantar otra punta. El cuadro normal nunca espera por este límite.
+    nextTip = start + Math.max(TIP_INTERVAL, 3 * (performance.now() - start));
   }
-  function requestInk(paint) {
+  function requestInk(paint, early = false) {
     if (ink.has(paint)) return;
     inkAt = performance.now();
     ink.add(paint);
+    // Agrupa las muestras de la misma ráfaga sin esperar al siguiente refresco.
+    // Si el cuadro llega antes, consume la cola y cancela el temporizador.
+    if (early && !inkTimer) inkTimer = setTimeout(() => { sentEarly = true; flushInk(); }, Math.max(0, nextTip - inkAt));
     if (!raf && !inkFrame) inkFrame = requestAnimationFrame(flushInk);
   }
 
@@ -365,11 +374,11 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
     if (!tile.gone) { pool.give(tile.fresh); tile.fresh = null; }
   }
   /** Avanza el pintado hasta agotar ms. → false si no queda nada que pintar. */
-  function slice(ms, pen) {
+  function slice(ms, pen, tipReady) {
     const t0 = performance.now(), writing = pen && t0 - inkAt < PEN_MS;
     // Tras la punta, aprovechar parte del intervalo entre cuadros. Si se atrasan,
     // reducir el tope con la misma señal que regula el movimiento de cámara.
-    const inkMs = Math.max(INK_MIN, Math.min(0.55 * pace, INK_MAX * budget / MOVE_BUDGET[1]));
+    const inkMs = Math.max(INK_MIN, Math.min(tipReady ? 0.72 * pace : 0.55 * pace, (tipReady ? 12 : INK_MAX) * budget / MOVE_BUDGET[1]));
     const end = t0 + (writing ? inkMs : ms);
     let n = 0;
     do {
@@ -531,6 +540,8 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
   }
   function frame(now = 0) {
     cancelAnimationFrame(raf); raf = 0;
+    const tipReady = sentEarly && !ink.size;
+    sentEarly = false;
     if (ink.size) flushInk();
     if (pendingHide) { const area = pendingHide; pendingHide = null; repaint(area); }
     if (changed) { changed = false; quiet = 0; } else if (moving && ++quiet > 1 && performance.now() - last.t > REST_MS) rest();
@@ -542,7 +553,7 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
       for (const fn of [...tickers]) fn(now);
     }
     decide();
-    const pen = drawing(), more = (!fade || !!dirtyTile()) && slice(dirtyTile() ? (pen ? PATCH_BUDGET : FREE_BUDGET) : moving ? budget : performance.now() - wroteAt < 500 ? WRITE_BUDGET : clamp(0.7 * pace, ...REST_BUDGET), pen && !!front);
+    const pen = drawing(), more = (!fade || !!dirtyTile()) && slice(dirtyTile() ? (pen ? PATCH_BUDGET : FREE_BUDGET) : moving ? budget : performance.now() - wroteAt < 500 ? WRITE_BUDGET : clamp(0.7 * pace, ...REST_BUDGET), pen && !!front, tipReady);
     if (idle && !more && !fade && !moving && !pen) {
       if (mirror) syncMirror(TILE); else if (!(idle = overview.step(performance.now() + IDLE_BUDGET))) pool.trim(SPARE);
     }
@@ -657,7 +668,10 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
     requestInk,
     cancelInk(paint) {
       ink.delete(paint);
-      if (!ink.size) { cancelAnimationFrame(inkFrame); inkFrame = 0; inkAt = -Infinity; }
+      if (!ink.size) {
+        clearTimeout(inkTimer); cancelAnimationFrame(inkFrame);
+        inkTimer = inkFrame = 0; inkAt = nextTip = -Infinity; sentEarly = false;
+      }
     },
     /** Pintor en coordenadas del MUNDO sobre el canvas vivo. fn(ctx, env). fn null = quitar. */
     painter: registry(painters, touchLive),

@@ -65,7 +65,7 @@ async function measureTip(app, repaint) {
   let count = 0;
   kind.steps = function* (ctx, it, env) { if (it.id.startsWith('old')) count++; yield* steps(ctx, it, env); };
   const r = app.stage.getBoundingClientRect(), tip = app.stage.querySelector('.cv-ink-tip').getContext('2d');
-  const fill = tip.fill, delays = [], work = [], gaps = [];
+  const fill = tip.fill, delays = [], gaps = [];
   let sent = 0, painted = 0;
   tip.fill = function (...args) { fill.apply(this, args); painted = performance.now(); };
   function fire(type, i) {
@@ -84,17 +84,52 @@ async function measureTip(app, repaint) {
       for (let i = 1; i <= 4; i++) { sent = performance.now(); fire('pointermove', k * 4 + i); }
       const now = await frame();
       gaps.push(now - last); last = now;
-      if (painted >= sent && painted) { delays.push(painted - sent); work.push(painted - now); }
+      if (painted >= sent && painted) delays.push(painted - sent);
     }
     const before = count;
     fire('pointerup', 360);
     const end = performance.now();
     await app.scene.settled();
     const settle = Math.round(performance.now() - end);
-    console.error('punta ' + (repaint ? 'con repintado' : 'normal') + ' muestras ' + delays.length + ' evento ' + stats(delays) + ' inicio de cuadro ' + stats(work) + ' intervalos ' + stats(gaps) + ' espera ' + settle);
+    console.error('punta ' + (repaint ? 'con repintado' : 'normal') + ' muestras ' + delays.length + ' evento ' + stats(delays) + ' intervalos ' + stats(gaps) + ' espera ' + settle);
     assert(delays.length >= 85, 'faltan cuadros de la punta');
     console.error('trazos anteriores repintados durante la escritura ' + before + ', al soltar ' + (count - before));
   } finally { tip.fill = fill; kind.steps = steps; }
+}
+
+// Muestras espaciadas independientemente del refresco. Cada orden incluye
+// todos los movimientos acumulados desde la actualización anterior.
+async function spacedTip(app) {
+  const r = app.stage.getBoundingClientRect(), tip = app.stage.querySelector('.cv-ink-tip').getContext('2d');
+  const fill = tip.fill, pending = [], delays = [], intervals = [];
+  let paints = 0;
+  tip.fill = function (...args) {
+    fill.apply(this, args);
+    if (!pending.length) return;
+    const now = performance.now();
+    for (const t of pending.splice(0)) delays.push(now - t);
+    paints++;
+  };
+  const fire = (type, i) => app.stage.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, pointerType: 'pen', pointerId: 3, button: type === 'pointermove' ? -1 : 0,
+    buttons: type === 'pointerup' ? 0 : 1, pressure: 0.55,
+    clientX: r.left + 600 + 120 * Math.sin(i / 17), clientY: r.top + 375 + 45 * Math.sin(i / 4),
+  }));
+  try {
+    fire('pointerdown', 0);
+    let last = performance.now();
+    for (let i = 1; i <= 180; i++) {
+      await wait(5);
+      const now = performance.now();
+      intervals.push(now - last); last = now;
+      pending.push(now); fire('pointermove', i);
+    }
+    await frame();
+    fire('pointerup', 180);
+    await app.scene.settled();
+    eq(delays.length, 180);
+    console.error('punta espaciada evento ' + stats(delays) + ' intervalos ' + stats(intervals) + ' pinturas ' + paints);
+  } finally { tip.fill = fill; }
 }
 
 if (new URLSearchParams(location.search).get('solo') === 'punta') {
@@ -102,8 +137,8 @@ if (new URLSearchParams(location.search).get('solo') === 'punta') {
   test('preparar escritura rápida', async () => { app = await setup(5000, 'arriba', 'pen'); });
   for (const repaint of [false, true]) test('punta con repintado ' + repaint, async () => {
     await measureTip(app, repaint);
-    if (repaint) app.destroy();
   });
+  test('punta con eventos espaciados', async () => { try { await spacedTip(app); } finally { app.destroy(); } });
 } else for (const n of [400, 5000, 12000]) for (const [brush, layer] of [['pen', 'arriba'], ['pen', 'abajo'], ['pen', 'mixta'], ['watercolor', 'arriba']]) {
   const label = [n, brush, layer].join(' ');
   let app;

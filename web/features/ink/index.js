@@ -72,7 +72,7 @@ export function install(app) {
     const proto = { id: newId(), type: 'stroke', brush: style.brush, color: style.color, opacity: style.opacity, size: style.size, smoothing: exact ? 0 : style.smoothing, unit, ink: LAW };
     const sieve = new Sieve(unit), points = [];
     const mixed = !!spec.composite && !!layer;
-    const session = live.begin(proto, spec, { layers: mixed ? () => [layer.id] : null });
+    const session = live.begin(proto, spec, { layers: mixed ? () => [layer.id] : null, pen: start.pointerType === 'pen' });
     const respond = (p) => app.features.settings?.pressure?.(p) ?? (prefs.get('pressure', true) ? p : 0.5);
     const encode = createEncoder({ t0: start.time, digits: decimals(unit), respond, tilt: prefs.get('tilt', true) });
     const predictor = filters.length || mixed ? null : createPredictor(unit);     // con filtros la punta debe quedarse donde mandan

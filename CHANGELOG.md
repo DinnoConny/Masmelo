@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.4.10] - 2027-01-01
+
+### Mejorado
+
+- Al escribir con lápiz, la punta puede actualizarse entre cuadros. La frecuencia se adapta al tiempo que tarda en pintarse cada actualización.
+- La prueba de esfuerzo mide también la respuesta a movimientos espaciados de forma independiente del refresco de pantalla.
+
 ## [0.4.9] - 2027-01-01
 
 ### Mejorado

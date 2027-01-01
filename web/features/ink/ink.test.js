@@ -131,15 +131,15 @@ test('apoyar y apretar sin mover engorda el punto', () => {
 });
 const shot = async (app) => { await app.scene.settled(); const c = app.stage.querySelector('.cv-base'); return c.getContext('2d').getImageData(0, 0, c.width, c.height).data; };
 const far = (a, b) => { let n = 0; for (let i = 3; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 24 || Math.abs(a[i - 3] - b[i - 3]) * a[i] > 24 * 255) n++; return n; };
-test('al soltar: lo pintado por partes es igual que repintarlo todo', async () => {
-  for (const [brush, opacity] of [['pen', 1], ['pen', 0.5], ['airbrush', 0.6], ['pencil-soft', 0.9], ['watercolor', 0.6], ['fill', 0.5]]) {
+for (const [brush, opacity] of [['pen', 1], ['pen', 0.5], ['airbrush', 0.6], ['pencil-soft', 0.9], ['watercolor', 0.6], ['fill', 0.5]]) {
+  test(`al soltar ${brush} con opacidad ${opacity}: pintar por partes coincide con repintar todo`, async () => {
     const app = await mount(['ink']); app.doc.commit('a', (tx) => tx.put(app.features.ink.make({ brush: 'fixed', size: 60, color: '#cc5522', opacity: 1, points: pen([[60, 300], [740, 320]]) })));
     await app.scene.settled(); use(app, { brush, opacity, size: 24 });
     await drag(app, ring(160, 200).map(([x, y], i) => [x, y, 0.3 + 0.4 * Math.sin(i / 20) ** 2]), { step: 1 });
     const now = await shot(app); app.scene.redraw(); const again = await shot(app);
     assert(far(now, again) < 40, `${brush} ${opacity}: ${far(now, again)} px`); assert(now.some((v) => v), brush); app.destroy();
-  }
-});
+  });
+}
 test('tinta sobre un repintado en curso: añade una sola vez sin reconstruir el fondo', async () => {
   const app = await mount(['ink']), { doc, scene } = app;
   const kind = app.kinds.get('stroke'), { steps, long } = kind;
@@ -241,6 +241,24 @@ test('al soltar no se bloquea: el trazo no desaparece y el siguiente no pierde p
   fire('pointerdown', [20, 20], 1); for (let i = 1; i <= 20; i++) fire('pointermove', [20 + i * 8, 20], 1); fire('pointerup', [180, 20], 0);
   const [a, b] = only(app); eq(app.doc.size, 2); eq(b.points[0], 20); eq(b.points.at(-6), 180); assert(a.z < b.z);
   await app.scene.settled(); await wait(40); eq(alpha('.cv-ink', list[450]), 0, 'se retira'); assert((await pixel(app, ...list[450].map(Math.round)))[3] > 60); assert((await pixel(app, 100, 20))[3] > 60); app.destroy();
+});
+test('punta anticipada: agrupa la ráfaga, respeta la cancelación y no repite al refrescar', async () => {
+  const app = await mount(['ink']), { scene } = app;
+  let calls = 0;
+  const paint = () => calls++;
+  try {
+    await scene.settled();
+    for (let i = 0; i < 10; i++) scene.requestInk(paint, true);
+    eq(calls, 0);
+    await new Promise(requestAnimationFrame);
+    await wait(25);
+    eq(calls, 1);
+    scene.requestInk(paint, true);
+    scene.cancelInk(paint);
+    await new Promise(requestAnimationFrame);
+    await wait(25);
+    eq(calls, 1);
+  } finally { scene.cancelInk(paint); app.destroy(); }
 });
 test('la punta se pinta antes de otros trabajos del cuadro y se cancela sin dejar tinta', async () => {
   const app = await mount(['ink']), { scene } = app;

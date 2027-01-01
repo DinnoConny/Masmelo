@@ -45,7 +45,7 @@ export function createLive({ scene, renderer, view, events, stage, prefs }) {
     group.append(sheet, tip);                              // la opacidad va en el grupo: donde se pisan no se oscurece
     const ctx = sheet.getContext('2d', options), b = {
       group, sheet, tip, ctx, end: tip.getContext('2d', options), busy: false, owner: null, used: null, view: null,   // used: zona pintada, en px
-      schedule() { if (b.owner) scene.requestInk(b.owner); },
+      schedule(early = false) { if (b.owner) scene.requestInk(b.owner, early); },
       wipe() { const r = b.used; if (!r) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(r.x, r.y, r.w, r.h); b.used = null; },
       clear() { b.wipe(); tip.hidden = true; },
       free() {
@@ -77,7 +77,8 @@ export function createLive({ scene, renderer, view, events, stage, prefs }) {
   }
 
   /** proto: elemento sin puntos · layers(caja) → ids de las capas donde se ve ya mezclado; null para pintarlo encima. */
-  function begin(proto, spec, { layers = null } = {}) {
+  function begin(proto, spec, { layers = null, pen = false } = {}) {
+    const early = pen && ['strip', 'line', 'nib', 'dots', 'pencil'].includes(spec.mode);
     const insets = renderer.insetsOf(spec, { size: proto.size, unit: proto.unit });
     const direct = spec.mode === 'pencil', layered = spec.mode !== 'area' && spec.mode !== 'water';
     let item, tracer, g, chunks, rest, ahead, drawn, matrix = null, lastTail = null, box = null, fresh = 0, ended = false, late = 0, done = false;
@@ -97,7 +98,7 @@ export function createLive({ scene, renderer, view, events, stage, prefs }) {
     const boxOf = (list) => list.reduce((b, c) => union(b, c.box), null);
 
     function update() {
-      if (board) { board.schedule(); return; }
+      if (board) { board.schedule(early); return; }
       late ||= requestAnimationFrame(() => { late = 0; if (!ended) blend(); });       // una mezcla por cuadro
     }
     /** Mezcla el trazo en sus capas. */
