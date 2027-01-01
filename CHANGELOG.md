@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.4.7] - 2027-01-01
+
+### Mejorado
+
+- La escritura entre capas y la acuarela reutilizan las partes del dibujo que siguen intactas.
+- Las ráfagas de trazos cortos consumen menos memoria mientras se actualiza la pantalla.
+- Se añade una prueba de esfuerzo reproducible con hasta 12 000 trazos y comprobaciones de deshacer, rehacer y cancelar.
+
 ## [0.4.6] - 2027-01-01
 
 ### Corregido

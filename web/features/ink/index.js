@@ -134,14 +134,15 @@ export function install(app) {
         if (same) session.close();
         const ready = layer && (layer.auto === brush?.family || !doc.settings.autoLayers);
         if (ready) item.layer = layer.id;
-        if (mixed) session.end();
+        if (mixed && !same) session.end();
         doc.commit('Trazo', (tx) => {
           const saved = place(tx, item);
           if (!same) return;
           session.adopt(saved);
           if (mixed) {
             const { layers, rect } = session.pending;
-            if (layers.includes(saved.layer)) scene.already([saved.id], rect);
+            if (layers.includes(saved.layer)) scene.already([saved.id], scene.finishBlend(saved, rect) ? null : rect);
+            session.end();
           }
         });
         if (!mixed) session.end({ wait: true });

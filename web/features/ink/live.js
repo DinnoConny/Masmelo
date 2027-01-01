@@ -1,6 +1,6 @@
 // El trazo mientras se dibuja, encima del dibujo. Lo ya firme se pinta una sola vez en un lienzo grande;
 // la cola, en otro pequeño que sigue a la punta y es lo único que cambia en cada cuadro: el trabajo no crece
-// con el trazo. No se copia de un lienzo a otro: en Firefox eso duplica el lienzo entero.
+// con el trazo. Solo se recortan trazos terminados si se acumulan a la espera de la escena.
 // Al soltar, el lienzo sigue a la vista hasta que la escena tiene pintado el trazo; otro trazo usa otro lienzo.
 // La acuarela va dentro de su capa con scene.setVirtual.
 
@@ -13,7 +13,30 @@ const SPARE_MS = 4000;     // lo que dura un lienzo de más tras escribir muy r�
 export function createLive({ scene, renderer, view, events, stage, prefs }) {
   const options = { desynchronized: prefs.get('lowLatency', /Android/.test(navigator.userAgent)) };
   const boards = [];                                       // uno por trazo a la vista: el que se dibuja y los que esperan su copia nítida
+  const pending = new Set();
   let trim = 0;
+
+  // Una ráfaga sobre capas densas puede dejar varios trazos esperando. Conservar
+  // solo sus píxeles ocupados evita reservar una pantalla completa por cada uno.
+  function keepUntilPainted(b) {
+    const r = b.used;
+    if (!r && b.tip.hidden) { b.free(); return; }
+    if (!r || !b.tip.hidden || r.w * r.h > b.sheet.width * b.sheet.height / 4 || !boards.some((x) => x !== b && x.busy)) {
+      scene.painted(b.free); return;
+    }
+    const crop = document.createElement('canvas'), group = b.group.cloneNode(false);
+    crop.width = r.w; crop.height = r.h;
+    const ctx = crop.getContext('2d');
+    if (!ctx) { scene.painted(b.free); return; }
+    ctx.drawImage(b.sheet, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+    crop.className = 'cv-ink-tip';
+    const scale = scene.dpr;
+    crop.style.cssText = `width:${r.w / scale}px;height:${r.h / scale}px;transform:translate(${r.x / scale}px,${r.y / scale}px)`;
+    group.append(crop); b.group.before(group);
+    const snapshot = { group, view: b.view };
+    pending.add(snapshot); b.free();
+    scene.painted(() => { pending.delete(snapshot); group.remove(); crop.width = 0; });
+  }
 
   function createBoard() {
     const group = document.createElement('div'), sheet = document.createElement('canvas'), tip = document.createElement('canvas');
@@ -41,8 +64,8 @@ export function createLive({ scene, renderer, view, events, stage, prefs }) {
   }
   createBoard(); stage.insertBefore(boards[0].group, stage.querySelector('.cv-live'));
   events.on('view:change', () => {
-    for (const b of boards) {
-      if (!b.busy) continue;
+    for (const b of [...boards, ...pending]) {
+      if (b.busy === false) continue;
       if (b.owner) b.schedule(); else if (b.view) b.group.style.transform = `matrix(${multiply(view.matrix, invert(b.view)).join()})`;    // en espera: se mueve con el dibujo
     }
   });
@@ -155,7 +178,7 @@ export function createLive({ scene, renderer, view, events, stage, prefs }) {
         ended = true;
         if (layers) { virtual(null, cancelled ? inflate(union(box, lastTail) ?? NONE, 2 * item.unit) : null); return; }
         board.owner = null; cancelAnimationFrame(board.raf); board.raf = 0;
-        if (wait) scene.painted(board.free); else board.free();
+        if (wait) keepUntilPainted(board); else board.free();
       },
       /** Cierra la línea: con los mismos puntos, los elementos guardados no recalculan nada. */
       close() {

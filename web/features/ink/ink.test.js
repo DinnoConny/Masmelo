@@ -140,6 +140,72 @@ test('al soltar: lo pintado por partes es igual que repintarlo todo', async () =
     assert(far(now, again) < 40, `${brush} ${opacity}: ${far(now, again)} px`); assert(now.some((v) => v), brush); app.destroy();
   }
 });
+for (const brush of ['watercolor', 'pen']) test(`escritura densa con ${brush}: conserva capas, color y deshacer`, async () => {
+  const app = await mount(['ink']), { doc, scene } = app;
+  const layers = ['base', 'tinta'].map((id) => ({ ...doc.layers[0], id, name: id }));
+  const items = Array.from({ length: 200 }, (_, i) => ({
+    ...app.features.ink.make({ brush: 'fixed', color: '#44aabb', size: 2, opacity: 0.6, points: pen([[310 + 2 * i, 190], [330 + 2 * i, 410]]) }),
+    id: 'line' + i, layer: 'tinta', z: i,
+  }));
+  doc.load({ layers, items, settings: { autoLayers: false } });
+  doc.setActiveLayer(brush === 'pen' ? 'base' : 'tinta');
+  use(app, { brush, color: '#ce2311', size: 25, opacity: 0.7 });
+  const initial = await shot(app);
+  for (const y of [260, 300, 340]) await drag(app, wave(26, 14, 440, y), { step: 2 });
+  const after = await shot(app);
+  assert(far(after, initial) > 200);
+  scene.redraw(); assert(far(after, await shot(app)) < 40, 'al reconstruir desde los vectores');
+  for (let i = 0; i < 3; i++) doc.undo();
+  assert(far(initial, await shot(app)) < 40, 'deshacer');
+  for (let i = 0; i < 3; i++) doc.redo();
+  assert(far(after, await shot(app)) < 40, 'rehacer');
+  await drag(app, wave(20, 20, 450, 280), { step: 2, up: false });
+  app.input.cancel();
+  assert(far(after, await shot(app)) < 40, 'cancelar');
+  app.destroy();
+});
+test('ráfaga entre capas: no duplica la tinta ni acumula pantallas al cambiar la vista', async () => {
+  const app = await mount(['ink']), { doc, scene } = app;
+  const layers = ['base', 'frente'].map((id) => ({ ...doc.layers[0], id, name: id }));
+  const items = Array.from({ length: 500 }, (_, i) => ({
+    ...app.features.ink.make({ brush: 'fixed', color: '#537fc3', size: 1, opacity: 0.15, points: pen([[350 + i % 200, 230], [450, 360]]) }),
+    id: 'prev' + i, layer: layers[i % 2].id, z: i,
+  }));
+  doc.load({ layers, items, settings: { autoLayers: false } }); doc.setActiveLayer('base');
+  use(app, { brush: 'pen', color: '#f09636', size: 8, opacity: 0.4 });
+  await scene.settled();
+  const burst = async () => {
+    for (let i = 0; i < 12; i++) await drag(app, wave(35, 20, 390, 253 + i * 6));
+    assert(app.stage.querySelectorAll('.cv-ink').length <= 3);
+  };
+  await burst(); app.view.panBy(10, 0); await scene.settled(); await burst();
+  const after = await shot(app);
+  eq(doc.size, 524);
+  scene.redraw(); assert(far(after, await shot(app)) < 40, 'repintado completo');
+  app.destroy();
+});
+test('caché entre capas: 150 trazos en una capa usada, cambio de opacidad y borrado', async () => {
+  const app = await mount(['ink']), { doc, scene } = app;
+  const layers = ['base', 'frente'].map((id) => ({ ...doc.layers[0], id, name: id }));
+  const line = (x, color) => app.features.ink.make({ brush: 'fixed', color, size: 3, opacity: 0.5, points: pen([[x, 210], [x + 16, 320]]) });
+  const items = Array.from({ length: 1100 }, (_, i) => ({
+    ...line(280 + i % 400, '#30839d'), id: 'prev' + i, layer: layers[i % 2].id, z: i,
+  }));
+  doc.load({ layers, items, settings: { autoLayers: false } }); doc.setActiveLayer('base');
+  await scene.settled();
+  for (let i = 0; i < 150; i++) {
+    doc.commit('Trazo', (tx) => tx.put({ ...line(375 + i, '#ff4030'), layer: 'base' }));
+    if (i === 139) {
+      const now = await shot(app); scene.redraw();
+      assert(far(now, await shot(app)) < 40, 'renovación tras 128 trazos');
+    }
+  }
+  doc.commit('Opacidad', (tx) => tx.layers(doc.layers.map((l) => ({ ...l, opacity: 0.65 }))));
+  doc.commit('Borrar', (tx) => tx.del('prev181'));
+  const result = await shot(app); scene.redraw();
+  assert(far(result, await shot(app)) < 40, 'invalidación de capas');
+  app.destroy();
+});
 test('al soltar no se bloquea: el trazo no desaparece y el siguiente no pierde puntos', async () => {
   const app = await mount(['ink']); use(app, { brush: 'airbrush', size: 60, opacity: 0.5 }); await app.scene.settled();
   const list = ring(900, 220), r = app.stage.getBoundingClientRect(), fire = (n, [x, y], b) => app.stage.dispatchEvent(new PointerEvent(n, { bubbles: true, pointerId: 1, pointerType: 'pen', isPrimary: true, buttons: b, pressure: 0.6, clientX: r.left + x, clientY: r.top + y }));

@@ -23,7 +23,7 @@ const MOVE_BUDGET = [1, 6], PATCH_BUDGET = 7, FREE_BUDGET = 11, WRITE_BUDGET = 6
 const LATE_FRAME = 24;              // ms entre cuadros a partir de los que se pinta menos
 const SYNC_MS = 10;                 // una zona que cueste más se pinta por trozos
 const SYNC_MAX = 4000;
-const MASK_BUFFERS = 12;          // como máximo 12 MiB de imágenes de capa, solo mientras se borra
+const MASK_BUFFERS = 12;          // como máximo 12 MiB de imágenes de capa, para mezclas y escritura entre capas
 const REST_MS = 130, IDLE_MS = 260; // sin mover la cámara: repintar nítido; sin hacer nada: copias y vistas de lejos
 const PEN_MS = 70;                  // sin movimiento del lápiz: se puede pintar
 const FADE_MS = 130;
@@ -89,7 +89,7 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
   let hidden = new Set(), pendingHide = null, seen = doc.meta;
   const layerAlpha = new Map();       // quién atenúa → fn(layer)
   const virtual = new Map();          // layerId → elemento provisional pintado encima de su capa
-  const maskTiles = new Map();        // loseta → capas antes de aplicar la máscara en curso
+  const maskTiles = new Map();        // loseta → capas estables durante una mezcla o escritura
   let maskSession = null;
   function releaseMask() {
     maskSession = null;
@@ -100,6 +100,9 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
     maskSession.clean.delete(tile);
     let used = layers.size;
     for (const cached of maskTiles.values()) used += cached.size;
+    // La hoja nueva se pinta del centro hacia fuera. El margen no desplaza
+    // las copias centrales. Una escritura real sí puede reemplazarlas.
+    if (!tile.ctx && used > MASK_BUFFERS) return;
     for (const [old, cached] of maskTiles) {
       if (used <= MASK_BUFFERS) break;
       for (const ctx of cached.values()) pool.give(ctx);
@@ -108,13 +111,15 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
     }
     maskTiles.set(tile, layers);
   }
-  function beginMask() {
-    const layers = doc.layers.filter((l) => l.visible && doc.list(l.id).length);
+  function beginMask(writing = null, preparing = false) {
+    // Antes del primer trazo de una capa vacía, la imagen visible ya contiene las otras.
+    const first = !preparing && writing && doc.list(writing).length === 1;
+    const layers = doc.layers.filter((l) => l.visible && doc.list(l.id).length && !(first && l.id === writing));
     if (layers.length > MASK_BUFFERS) return;
-    const single = layers.length === 1 && (layers[0].opacity ?? 1) === 1 && !layerAlpha.size && !front.stale;
+    const single = !preparing && (!writing || first) && layers.length === 1 && (layers[0].opacity ?? 1) === 1 && !layerAlpha.size && !front.stale;
     const clean = new Set();
     if (single) for (const t of front.tiles.values()) if (t.ctx && !t.fresh && !t.dirty && !t.adds) clean.add(t);
-    maskSession = { layer: layers[0]?.id, clean };
+    maskSession = { layer: layers[0]?.id, clean, writing, offsets: new WeakMap(), start: writing ? doc.list(writing).length : 0 };
   }
   const waiting = [];                 // avisos para cuando lo confirmado ya se vea
   let known = null;                   // { ids, rect }: elementos que ya están pintados salvo en rect
@@ -151,7 +156,7 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
    * Pinta las capas en target. Generador: cede el control tras cada elemento.
    * opts: { m, env, region (mundo), clip (px) , layers?, only?: Set, scratch, useView }
    */
-  function* paint(target, { m, env, region, clip, layers = doc.layers, only = null, scratch, useView = true, capture, cached }) {
+  function* paint(target, { m, env, region, clip, layers = doc.layers, only = null, scratch, useView = true, capture, cached, session }) {
     for (const layer of layers) {
       if (!layer.visible) continue;
       let alpha = layer.opacity ?? 1;
@@ -160,9 +165,17 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
       const ghost = useView ? virtual.get(layer.id) : null, items = [];
       let isolate = alpha < 1 || !!capture || !!cached;
       const take = (it) => { items.push(it); isolate ||= kinds.composite(it) !== 'source-over'; };
-      if (!cached) yield* spatial.visit(doc.list(layer.id), region, (it) => {
-        if ((!only || only.has(it.id)) && !(useView && hidden.has(it.id)) && it.id !== ghost?.id) take(it);
-      });
+      // Cada copia conserva hasta qué trazo de la capa llegó. Solo se añade
+      // lo posterior, incluso si se siguió escribiendo durante el pintado.
+      const active = session?.writing === layer.id;
+      if (!cached || active) {
+        const list = doc.list(layer.id);
+        const pending = cached ? list.slice(session.offsets.get(cached) ?? 0) : list;
+        yield* spatial.visit(pending, region, (it) => {
+          if ((!only || only.has(it.id)) && !(useView && hidden.has(it.id)) && it.id !== ghost?.id) take(it);
+        });
+        if (capture && active) session.offsets.set(capture, list.length);
+      }
       if (!items.length && !ghost && !cached?.has(layer.id)) continue;
       if (ghost) isolate ||= kinds.composite(ghost) !== 'source-over';
       // El auxiliar solo abarca clip: su origen es la esquina de clip.
@@ -298,12 +311,19 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
     tile.fresh = pool.take(); tile.dirty = tile.patch = tile.redo = false; tile.late = tile.adds = null;
     if (!tile.ground) paintGround(tile);
     yield;
-    // Conserva cada capa por separado antes de aplicar la goma, incluso las bloqueadas.
-    // Solo para losetas visibles en repintado, nunca para el margen de la cámara.
-    const session = maskSession, capture = session && tile.ctx && !maskTiles.has(tile) ? new Map() : null;
+    // Si hay tinta densa por encima, aprovechar la primera pintura de la hoja
+    // para separar las capas antes de que empiece la escritura.
+    if (!tile.ctx && !maskSession && !moving && !virtual.size && doc.size >= 1000 && doc.layers.length <= MASK_BUFFERS) {
+      const active = doc.activeLayer;
+      if (doc.list(active.id).length && doc.layers.slice(doc.layers.indexOf(active) + 1).some((l) => l.visible && doc.list(l.id).length)) {
+        beginMask(active.id, true);
+      }
+    }
+    const session = maskSession;
+    const capture = session && (tile.ctx || session.writing) && !maskTiles.has(tile) ? new Map() : null;
     try {
-      yield* paint(tile.fresh, { m: tile.m, env: envFor(tile.m, { sliced: true }), region, clip: SELF, scratch: jobScratch, capture });
-      if (capture && session === maskSession) remember(tile, capture);
+      yield* paint(tile.fresh, { m: tile.m, env: envFor(tile.m, { sliced: true }), region, clip: SELF, scratch: jobScratch, capture, session });
+      if (capture && session === maskSession && (capture.size || tile.ctx)) remember(tile, capture);
     } finally {
       if (capture && maskTiles.get(tile) !== capture) for (const ctx of capture.values()) pool.give(ctx);
     }
@@ -354,7 +374,7 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
     const clip = clipIn(tile.m, worldRect);
     if (!clip || !tile.ctx) return 0;
     wipe(tile.ctx, clip);
-    return drain(paint(tile.ctx, { m: tile.m, env: envFor(tile.m), region: transformRect(invert(tile.m), clip), clip, scratch: nowScratch, cached: maskTiles.get(tile) }));
+    return drain(paint(tile.ctx, { m: tile.m, env: envFor(tile.m), region: transformRect(invert(tile.m), clip), clip, scratch: nowScratch, cached: maskTiles.get(tile), session: maskSession }));
   }
   function countIn(region) {
     let n = 0;
@@ -551,6 +571,7 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
   }
 
   events.on('view:change', () => {
+    if (maskSession?.writing) releaseMask();
     if (!snapping) { endFade(); track(); moving = changed = true; busy(); }
     needPlace = needLive = needOverlay = true; mirror = 'all'; schedule();
   });
@@ -565,13 +586,18 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
     repaint(dirty); touchPaper();
   });
   events.on('doc:change', ({ puts, dels, removed, meta, dirty }) => {
-    releaseMask();
+    const added = !meta && !dels.length && !removed.length && puts.length === 1 ? puts[0] : null;
+    const writing = added?.type === 'stroke' && doc.list(added.layer).at(-1) === added ? added.layer : null;
+    if (!writing || maskSession?.writing !== writing || doc.list(writing).length - maskSession.start >= 128) releaseMask();
     const was = seen, done = known;
     known = null;
     if (done && !meta && !dels.length && !removed.length && puts.length === done.ids.length && puts.every((it) => done.ids.includes(it.id))) { seen = doc.meta; repaint(done.rect); touchOverlay(); return; }
     seen = doc.meta;
     if (meta) { touchAll(); if (looksChanged(was, seen)) return redraw(); }
     if (puts.length === 1 && !dels.length && !removed.length && appendFast(puts[0])) return;
+    // Si la tinta queda debajo de otra capa, solo cambia la capa donde se escribe.
+    // La copia se renueva cada 128 altas para acotar el trabajo por loseta.
+    if (writing && front && !maskSession && !virtual.size && doc.size >= 128) beginMask(writing);
     repaint(dirty, puts.some((it) => kinds.get(it.type)?.long?.(it)));
     touchOverlay();
   });
@@ -587,7 +613,7 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
   // En segundo plano se suelta lo que se puede rehacer: con poca memoria, Android cierra antes la pestaña que más gasta.
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) { busy(); schedule(); return; }
-    tell(); endFade(); overview.clear(); pool.trim(0); front?.keep(screenIn(front));
+    releaseMask(); tell(); endFade(); overview.clear(); pool.trim(0); front?.keep(screenIn(front));
   });
   for (const type of ['pointerdown', 'pointermove']) stage.addEventListener(type, (e) => { if (e.buttons || e.pressure > 0) penAt = wroteAt = performance.now(); }, { capture: true, passive: true });
   for (const type of ['pointerup', 'pointercancel']) stage.addEventListener(type, () => { penAt = -1e9; }, { capture: true, passive: true });
@@ -638,10 +664,18 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
         virtual.delete(layerId);
         if (!virtual.size) releaseMask();
       } else {
-        if (!virtual.size && front && doc.size >= 64 && kinds.composite(item) === 'destination-out' && !doc.get(item.id)) beginMask();
+        if (maskSession?.writing) releaseMask();
+        if (!virtual.size && front && doc.size >= 64 && ['destination-out', 'multiply'].includes(kinds.composite(item)) && !doc.get(item.id)) beginMask();
         virtual.set(layerId, item);
       }
       repaint(dirty);
+    },
+    /** Termina la acuarela sobre la copia original antes de soltarla. */
+    finishBlend(item, rect) {
+      if (!maskSession || !virtual.has(item.layer) || !rect) return false;
+      virtual.set(item.layer, item);
+      repaint(rect);
+      return true;
     },
     /** Estos elementos, que se van a confirmar ya, están pintados por setVirtual salvo en rect (mundo o null). */
     already(ids, rect) { known = { ids, rect }; },
