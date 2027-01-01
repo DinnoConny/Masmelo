@@ -1,0 +1,19 @@
+.measure-pop { width: 316px; }
+.measure-options { display: grid; gap: 10px; padding: 6px; }
+.measure-options hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 2px 0; }
+.measure-field { display: grid; gap: 6px; }
+.measure-options .segmented button { min-height: 40px; padding: 0 4px; font-variant-numeric: tabular-nums; }
+.measure-line { display: flex; align-items: center; gap: 8px; }
+.measure-line .btn { min-height: 40px; flex: none; }
+.measure-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.measure-chips.wide { grid-template-columns: repeat(3, 1fr); }
+.measure-chip { min-height: 40px; border-radius: 10px; background: var(--surface-3); font-variant-numeric: tabular-nums; font-size: 13px; }
+.measure-chip:hover { filter: brightness(1.12); }
+.measure-chip.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.measure-note { font-size: 12px; padding: 0 2px 4px; }
+.measure-edit { display: grid; gap: 10px; width: 272px; padding: 6px; }
+.measure-edit .measure-chips { grid-template-columns: repeat(3, 1fr); }
+.measure-error { color: var(--danger); }
+.field[aria-invalid="true"] { border-color: var(--danger); }
+.measure-bar { position: absolute; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: var(--r-l); background: var(--surface); box-shadow: var(--shadow); }
+.measure-bar .btn { min-height: 40px; }

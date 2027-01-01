@@ -1,0 +1,7 @@
+.nudge-bar { position: absolute; z-index: 1; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc(100% - 16px); padding: 6px; border-radius: var(--r-l); background: var(--surface); box-shadow: var(--shadow); overflow-x: auto; scrollbar-width: none; }
+.nudge-bar > * { flex: none; }
+.nudge-bar .segmented button { min-height: 40px; white-space: nowrap; }
+.nudge-bar .slider { width: 124px; padding: 0 6px; gap: 0 8px; line-height: 1.2; }
+.nudge-bar .slider input { height: 24px; }
+.nudge-bar .chip { min-height: 40px; padding: 0 14px; border-radius: var(--r-m); background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.nudge-bar .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }

@@ -1,0 +1,20 @@
+.sel-bar { position: absolute; z-index: 3; left: 0; top: 0; display: flex; gap: 5px; width: max-content; transition: opacity .12s; animation: sel-in .18s var(--ease); }
+.sel-bar.away { opacity: 0; pointer-events: none; }
+.sel-tile { display: flex; align-items: center; gap: 1px; padding: 4px; border-radius: var(--r-l); background: var(--surface); box-shadow: var(--shadow); }
+.sel-bar .icon-btn, .sel-foot .icon-btn { width: 40px; height: 40px; }
+.sel-bar .icon-btn.danger { color: var(--danger); }
+.sel-swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--text); display: block; }
+.sel-swatch.mixed { background: conic-gradient(from 45deg, var(--a), var(--b), var(--a)) !important; }
+.sel-foot { position: absolute; z-index: 2; left: 50%; bottom: 12px; display: flex; gap: 5px; transform: translateX(-50%); width: max-content; animation: sel-in .18s var(--ease); }
+.sel-foot .icon-btn[aria-pressed="true"] { background: var(--surface-3); color: var(--accent); }
+.sel-foot .segmented { padding: 0; background: none; } .sel-foot .segmented button { width: 46px; min-height: 40px; border-radius: var(--r-m); }
+.sel-card { width: 264px; display: grid; gap: 10px; padding: 4px; }
+.sel-card h3 { font-size: 13px; font-weight: 600; color: var(--muted); }
+.sel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sel-grid label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.sel-grid .field { min-width: 0; flex: 1; color: var(--text); font-variant-numeric: tabular-nums; padding-inline: 10px; }
+.sel-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: var(--r-m); background: var(--bg); } .sel-row .icon-btn { width: 100%; }
+.sel-swatches { display: flex; flex-wrap: wrap; gap: 6px; } .sel-swatches button { width: 40px; height: 40px; border-radius: var(--r-m); border: 1px solid var(--line); }
+.sel-card input[type="color"] { width: 100%; height: 44px; border: 0; padding: 0; background: none; }
+@keyframes sel-in { from { opacity: 0; } }
+@media (max-width: 480px) { .sel-foot { gap: 4px; } .sel-foot .segmented button { width: 40px; } .sel-foot .icon-btn { width: 40px; } .sel-foot .sel-tile { padding: 3px; } }

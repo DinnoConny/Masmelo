@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Pruebas</title>
+<link rel="stylesheet" href="../core/base.css"><link rel="stylesheet" href="../features/features.css">
+<pre id="out">corriendo</pre>
+<script type="module">
+const suites = (new URLSearchParams(location.search).get('suite') ?? '').split(',').filter(Boolean);
+const logs = []; const err = console.error; console.error = (...a) => { logs.push('consola: ' + a.map((x) => x?.stack ?? String(x)).join(' ')); err(...a); };
+let text;
+try {
+  for (const s of suites) await import(['core', 'motion', 'e2e'].includes(s) ? `./${s}.test.js` : `../features/${s.includes('/') ? s : `${s}/${s}`}.test.js`);
+  text = [...await (await import('./harness.js')).run(), ...logs].join('\n');
+} catch (e) { text = 'FALLA al cargar\n' + (e.stack ?? e) + '\n' + logs.join('\n'); }
+await fetch('/__result', { method: 'POST', body: text });
+document.querySelector('#out').textContent = text;
+</script>

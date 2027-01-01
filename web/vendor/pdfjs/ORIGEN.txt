@@ -1,0 +1,4 @@
+pdf.js 6.5.438 (compilación legacy), Mozilla, licencia Apache 2.0.
+Origen: https://github.com/mozilla/pdf.js/releases/tag/v6.5.438
+SHA-256 del zip: 55138aa33b5f1f6f68809895338b947f395f344eb6381d424b2420d6daa6a844
+Se quitaron los mapas de código y el visor; solo lo usa features/pdf.

@@ -1,0 +1,6 @@
+.penlog { position: fixed; z-index: 45; inset: 0; background: var(--bg); outline: 0; }
+.penlog-pad { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.penlog-head { position: absolute; inset: 0 0 auto; display: flex; align-items: flex-start; gap: 16px; padding: 20px 16px 0 24px; pointer-events: none; }
+.penlog-head p { max-width: 52ch; } .penlog-status { margin-top: 6px; color: var(--accent); }
+.penlog-foot { position: absolute; right: 20px; bottom: 20px; display: flex; gap: 8px; }
+.penlog .icon-btn { pointer-events: auto; }

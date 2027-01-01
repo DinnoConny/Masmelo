@@ -1,0 +1,47 @@
+.text-host { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
+.text-area { position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 0; resize: none; overflow: hidden; background: none; transform-origin: 0 0; pointer-events: auto; cursor: text; caret-color: #b4685b; overflow-wrap: break-word; letter-spacing: normal; text-rendering: geometricPrecision; -webkit-text-size-adjust: none; text-size-adjust: none; -webkit-user-select: text; user-select: text; }
+.text-area, .text-area:focus-visible { outline: none; tab-size: 4; }
+.text-area::placeholder { color: currentColor; opacity: .5; }
+.text-border { position: absolute; left: 0; top: 0; transform-origin: 0 0; outline: 1.5px dashed #b4685b; outline-offset: 2px; }
+.text-host:focus-within .text-border { outline-style: solid; }
+.text-area::selection { background: rgb(240 182 172 / .55); }
+.text-grip { position: absolute; left: 0; top: 0; width: 40px; height: 40px; display: grid; place-items: center; pointer-events: auto; cursor: ew-resize; transform-origin: 0 0; border-radius: 50%; }
+.text-grip .icon { width: 28px !important; height: 28px !important; border-radius: 50%; background: var(--surface); color: var(--accent); box-shadow: var(--shadow); }
+.text-move { cursor: grab; } .text-move:active { cursor: grabbing; }
+.text-grip:is(:hover, :focus-visible, :active) .icon { color: var(--accent-ink); background: var(--accent); }
+
+.text-bar { --keyboard: 0px; position: absolute; z-index: 3; left: 50%; bottom: calc(12px + var(--keyboard)); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; max-width: calc(100% - 16px); padding: 6px; border-radius: var(--r-l); background: var(--surface); box-shadow: var(--shadow); overflow-x: auto; scrollbar-width: none; }
+.text-row { display: flex; align-items: center; gap: 4px; }
+.text-menu .grow { font-size: 16px; }
+.text-sample { display: grid; place-items: center; color: var(--accent-ink); width: 34px; height: 26px; border-radius: 7px; font-weight: 600; }
+.text-menu .menu-item:nth-child(-n+2) .text-sample { color: var(--text); }
+.text-bar .icon-btn { width: 40px; height: 40px; }
+.text-bar .text-bold { font-weight: 800; } .text-bar .text-italic { font: italic 600 15px Georgia, serif; }
+.text-font { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; min-width: 150px; padding: 0 12px; border-radius: var(--r-m); background: var(--surface-2); text-align: left; white-space: nowrap; }
+.text-font::after { content: ""; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-1px) rotate(45deg); }
+.text-font:hover, .text-size:hover { background: var(--surface-3); }
+.text-bar .segmented button { width: 40px; min-height: 40px; padding: 0; }
+.text-sizes { display: flex; align-items: center; border-radius: var(--r-m); background: var(--surface-2); }
+.text-size { min-width: 44px; min-height: 40px; border-radius: var(--r-s); font-variant-numeric: tabular-nums; }
+.text-color { width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-m); }
+.text-color i { width: 26px; height: 26px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--line); }
+.text-bar input[type="color"] { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
+.text-bar .text-done { background: var(--accent); color: var(--accent-ink); }
+
+@media (max-width: 770px) {
+  .text-bar { display: grid; grid-template-columns: 1fr auto; width: min(380px, 100% - 16px); }
+  .text-row { justify-content: space-between; }
+  .text-row:nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
+  .text-bar .text-done { grid-row: 1; grid-column: 2; }
+  .text-font { flex: 1; min-width: 0; overflow: hidden; font-size: 13px; padding: 0 8px; }
+  .text-font::after { display: none; }
+}
+@media (max-width: 390px) {
+  .text-row { gap: 2px; }
+  .text-bar .icon-btn, .text-color, .text-bar .segmented button { width: 36px; }
+  .text-size { min-width: 34px; }
+}
+@media (max-width: 345px) {
+  .text-bar .icon-btn, .text-color, .text-bar .segmented button { width: 32px; }
+  .text-bar .text-font { font-size: 12px; padding: 0 4px; }
+}

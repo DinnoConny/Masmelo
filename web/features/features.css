@@ -1,0 +1,19 @@
+/* Una hoja por módulo. Cada módulo solo edita la suya. */
+@import url('ink/ink.css');
+@import url('text/text.css');
+@import url('eraser/eraser.css');
+@import url('nudge/nudge.css');
+@import url('selection/selection.css');
+@import url('color/color.css');
+@import url('wheel/wheel.css');
+@import url('layers/layers.css');
+@import url('grid/grid.css');
+@import url('guides/guides.css');
+@import url('measure/measure.css');
+@import url('objects/objects.css');
+@import url('images/images.css');
+@import url('pdf/pdf.css');
+@import url('export/export.css');
+@import url('gallery/gallery.css');
+@import url('settings/settings.css');
+@import url('penlog/penlog.css');

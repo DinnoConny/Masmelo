@@ -1,0 +1,3 @@
+/* La punta del trazo en curso: un lienzo pequeño que se mueve con el lápiz. */
+.cv-ink-tip { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.cv-ink-tip[hidden] { display: none; }

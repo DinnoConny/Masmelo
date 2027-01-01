@@ -1,0 +1,30 @@
+/* Exportar */
+.export { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; }
+.export-view { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; min-height: 380px; }
+.export-stage { display: grid; place-items: center; min-height: 0; padding: 12px; border-radius: var(--r-l); background: var(--bg); overflow: hidden; contain: size; }
+.export-stage canvas { display: block; max-width: 100%; max-height: 100%; border-radius: 3px; background: repeating-conic-gradient(#e9e7e4 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+.export-info { color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; min-height: 20px; }
+.export-side { display: grid; align-content: start; gap: 10px; }
+.export-formats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.export-regions { display: flex; flex-wrap: wrap; gap: 6px; }
+.export-formats button, .export-regions button { min-height: 44px; padding: 0 12px; border-radius: var(--r-m); background: var(--surface-2); color: var(--text); transition: background .15s; }
+.export-formats button { padding: 0 4px; font-weight: 600; }
+.export-regions button { flex: 1 0 auto; }
+.export-formats button:hover:not(:disabled, .on), .export-regions button:hover:not(:disabled, .on) { background: var(--surface-3); }
+.export-formats .on { background: var(--accent); color: var(--accent-ink); }
+.export-regions .on { background: var(--surface-3); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.export-hint { font-size: 13px; margin-top: -2px; }
+.export-tuning { display: grid; gap: 6px; padding: 10px 14px; border-radius: var(--r-l); background: var(--surface-2); }
+.export-tuning .segmented button { min-height: 40px; }
+.export-row { display: grid; gap: 4px; }
+.export-note { min-height: 20px; margin-top: 8px; } .export-note.error { color: var(--danger); }
+.export-foot { align-items: center; flex-wrap: wrap; } .export-foot .btn { min-height: 44px; }
+.export-progress { flex: 1 1 140px; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--surface-3); appearance: none; }
+.export-progress::-webkit-progress-bar { background: var(--surface-3); }
+.export-progress::-webkit-progress-value { background: var(--accent); border-radius: 4px; transition: width .15s; }
+.export-progress::-moz-progress-bar { background: var(--accent); }
+@media (max-width: 760px) {
+  .export { grid-template-columns: minmax(0, 1fr); }
+  .export-view { min-height: 0; grid-template-rows: 34vh auto; }
+}
+@media (max-width: 480px) { .export-foot .btn { flex: 1; padding: 0 8px; } .export-foot .grow { display: none; } }

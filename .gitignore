@@ -1,0 +1,52 @@
+# Configuración y credenciales privadas
+.env*
+*.env
+*.env.*
+*.env-*
+env/
+env.local*
+environment.*
+*.local.env*
+*.pem
+*.key
+*.pfx
+*.p12
+secrets/
+credentials*.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Dibujos, almacenes locales y copias
+.masmelo/
+/data/
+/server/data/
+backups/
+*.masmelo
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.zip
+
+# Salidas temporales
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+Thumbs.db
+.DS_Store
+
+# Operación local del servicio
+/server/Containerfile
+/server/*.container
+/server/masmelo/_local.py

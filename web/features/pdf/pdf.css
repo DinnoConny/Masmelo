@@ -1,0 +1,23 @@
+/* Importación de PDF: miniaturas a la izquierda, opciones a la derecha. */
+.pdf { display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 18px; height: min(600px, calc(100vh - 130px)); }
+.pdf-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); align-content: start; gap: 8px; overflow: auto; padding: 10px; border-radius: var(--r-l); background: var(--bg); }
+.pdf-thumb { display: grid; gap: 6px; justify-items: center; align-content: end; padding: 8px; border-radius: var(--r-m); color: var(--muted); transition: background .15s; }
+.pdf-thumb:hover { background: var(--hover); }
+.pdf-thumb[aria-pressed="true"] { background: var(--surface-3); color: var(--text); }
+.pdf-sheet { position: relative; width: 100%; aspect-ratio: 1 / 1.414; border-radius: 3px; background: #fff; overflow: hidden; }
+.pdf-sheet canvas { display: block; width: 100%; height: 100%; }
+.pdf-thumb small { min-width: 28px; padding: 1px 8px; border-radius: var(--r-full); text-align: center; font-variant-numeric: tabular-nums; }
+.pdf-thumb[aria-pressed="true"] small { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.pdf-thumb.broken .pdf-sheet { background: #57302b; }
+.pdf-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.pdf-options { display: grid; align-content: start; gap: 12px; flex: 1; min-height: 0; overflow: auto; padding: 2px; }
+.pdf-row { display: grid; gap: 6px; } .pdf-row .segmented button { padding: 0 6px; min-height: 40px; }
+.pdf-side .field.wrong { border-color: var(--danger); }
+.pdf-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pdf-side .btn { min-height: 42px; padding: 0 12px; }
+.pdf-end { display: grid; gap: 10px; } .pdf-go { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+.pdf-note { font-size: 13px; } .pdf-note.warn { color: var(--accent); }
+.pdf-progress { width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--surface-3); -webkit-appearance: none; appearance: none; }
+.pdf-progress::-webkit-progress-bar { background: var(--surface-3); } .pdf-progress::-webkit-progress-value { background: var(--accent); transition: width .2s; } .pdf-progress::-moz-progress-bar { background: var(--accent); }
+.pdf.busy .pdf-pages, .pdf.busy .pdf-options { opacity: .45; pointer-events: none; }
+.pdf-missing { display: grid; gap: 10px; }
+@media (max-width: 720px) { .pdf { grid-template-columns: 1fr; grid-template-rows: minmax(150px, 1fr) minmax(0, 1.4fr); height: calc(100vh - 110px); } }

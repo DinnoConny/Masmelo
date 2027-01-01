@@ -1,0 +1,33 @@
+import { L, P, E, C, R, N } from '../path.js';
+
+export const formas = {
+  id: 'formas', name: 'Formas', description: 'Geometría básica y sólidos', size: 2, ref: 100,
+  objects: [
+    ['Cuadrado', 'caja básico', R(8, 8, 84, 84)],
+    ['Rectángulo', 'caja básico', R(0, 20, 100, 60)],
+    ['Rectángulo redondeado', 'caja tarjeta', R(0, 20, 100, 60, 14)],
+    ['Círculo', 'redondo básico', C(50, 50, 44)],
+    ['Elipse', 'óvalo redondo', E(50, 50, 50, 31)],
+    ['Píldora', 'cápsula óvalo', R(0, 30, 100, 40, 20)],
+    ['Triángulo', 'básico', P(50, 8, 98, 91, 2, 91)],
+    ['Triángulo rectángulo', 'escuadra', P(8, 8, 92, 92, 8, 92), L(8, 79, 21, 79, 21, 92)],
+    ['Rombo', 'diamante', P(50, 4, 88, 50, 50, 96, 12, 50)],
+    ['Pentágono', 'polígono', N(50, 53, 47, 5)],
+    ['Hexágono', 'polígono', N(50, 50, 48, 6, { turn: 0 })],
+    ['Octágono', 'polígono alto', N(50, 50, 48, 8, { turn: 22.5 })],
+    ['Paralelogramo', 'inclinado', P(24, 20, 100, 20, 76, 80, 0, 80)],
+    ['Trapecio', 'básico', P(24, 20, 76, 20, 100, 80, 0, 80)],
+    ['Estrella', 'cinco puntas favorito', N(50, 53, 50, 5, { r2: 20 })],
+    ['Destello', 'estrella cuatro puntas brillo', 'M50 2Q54 46 98 50Q54 54 50 98Q46 54 2 50Q46 46 50 2Z'],
+    ['Cruz', 'más suma', P(35, 6, 65, 6, 65, 35, 94, 35, 94, 65, 65, 65, 65, 94, 35, 94, 35, 65, 6, 65, 6, 35, 35, 35)],
+    ['Corazón', 'amor favorito', 'M50 90C20 66 6 50 6 32C6 16 18 9 29 9C39 9 46 15 50 24C54 15 61 9 71 9C82 9 94 16 94 32C94 50 80 66 50 90Z'],
+    ['Media luna', 'noche', 'M64 8A44 44 0 1 0 92 66A36 36 0 0 1 64 8Z'],
+    ['Semicírculo', 'mitad', 'M4 72A46 46 0 0 1 96 72Z'],
+    ['Sector', 'porción gráfico', 'M46 54V8A46 46 0 1 0 92 54Z', 'M54 46V4A42 42 0 0 1 96 46Z'],
+    ['Anillo', 'dona aro', C(50, 50, 46), C(50, 50, 24)],
+    ['Cubo', '3d caja sólido', P(50, 4, 91, 27, 91, 73, 50, 96, 9, 73, 9, 27), L(9, 27, 50, 50, 91, 27), L(50, 50, 50, 96)],
+    ['Cilindro', '3d tubo sólido', E(50, 20, 34, 13), 'M16 20V80A34 13 0 0 0 84 80V20'],
+    ['Cono', '3d sólido', 'M50 5L15 80A35 13 0 0 0 85 80Z', 'M15 80A35 13 0 0 1 85 80'],
+    ['Pirámide', '3d sólido', P(46, 6, 94, 72, 60, 94, 6, 76), L(46, 6, 60, 94)],
+  ],
+};
