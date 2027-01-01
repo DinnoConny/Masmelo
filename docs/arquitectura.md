@@ -69,7 +69,8 @@ Los objetos conservan sus trazos y el identificador de plantilla en `figure`. La
 
 ## Repintado
 
-- Mientras escribes, la escena dibuja la punta antes de continuar con las zonas pendientes del fondo. Si solo cambia la tinta, se actualiza por separado. Para dejar tiempo a la escritura rápida, el trabajo de fondo cede tras 3 ms o 256 pasos de pintura por cuadro. Los pinceles que mezclan colores se componen dentro de su capa.
+- Mientras escribes, la escena dibuja primero la punta. El repintado del fondo aprovecha el 55 % del intervalo medio entre cuadros, con un límite de tiempo que varía entre 3 y 9 ms y un máximo de 256 pasos por cuadro. Si los cuadros se retrasan, el límite baja.
+- Cada loseta que se reconstruye recuerda qué capas ha leído. Si llega un trazo nuevo encima de todo y su capa ya se leyó, la loseta añade el trazo al final. Si la lectura sigue pendiente, la lista de la capa ya incluye el trazo. Así se evita repetir el fondo o aplicar dos veces la misma tinta. Los pinceles que mezclan colores se componen dentro de su capa.
 - Al escribir debajo de otra capa, la escena conserva hasta doce imágenes de 512 × 512 píxeles. Cada copia recuerda qué trazos incluye. La siguiente pasada añade los nuevos y conserva el orden de las capas. La escena renueva las copias al cambiar de vista, modificar trazos anteriores o añadir 128 trazos seguidos.
 - La acuarela se mezcla sobre una copia de la capa original. Cuando se acumulan trazos cortos pendientes de pasar al dibujo, el navegador conserva solo el área pintada de los que ya terminaron.
 - La goma de corte consulta el índice espacial con `scene.visit`. `scene.hideMore` oculta los elementos afectados durante el gesto. Los fragmentos cortados vuelven a ser trazos independientes.

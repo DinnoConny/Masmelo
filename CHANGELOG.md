@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.4.9] - 2027-01-01
+
+### Mejorado
+
+- Al escribir sobre dibujos densos, el lienzo adapta el trabajo de fondo al ritmo de la pantalla para reducir la espera al levantar el lápiz en Firefox.
+- Los trazos nuevos sobre la capa superior aprovechan el repintado en curso.
+
 ## [0.4.8] - 2027-01-01
 
 ### Mejorado

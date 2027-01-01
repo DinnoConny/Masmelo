@@ -61,6 +61,9 @@ async function write(app, x) {
 
 // Con &solo=punta se mide el envío de la punta al canvas, sin incluir la presentación física.
 async function measureTip(app, repaint) {
+  const kind = app.kinds.get('stroke'), steps = kind.steps;
+  let count = 0;
+  kind.steps = function* (ctx, it, env) { if (it.id.startsWith('old')) count++; yield* steps(ctx, it, env); };
   const r = app.stage.getBoundingClientRect(), tip = app.stage.querySelector('.cv-ink-tip').getContext('2d');
   const fill = tip.fill, delays = [], work = [], gaps = [];
   let sent = 0, painted = 0;
@@ -83,13 +86,15 @@ async function measureTip(app, repaint) {
       gaps.push(now - last); last = now;
       if (painted >= sent && painted) { delays.push(painted - sent); work.push(painted - now); }
     }
+    const before = count;
     fire('pointerup', 360);
     const end = performance.now();
     await app.scene.settled();
     const settle = Math.round(performance.now() - end);
     console.error('punta ' + (repaint ? 'con repintado' : 'normal') + ' muestras ' + delays.length + ' evento ' + stats(delays) + ' inicio de cuadro ' + stats(work) + ' intervalos ' + stats(gaps) + ' espera ' + settle);
     assert(delays.length >= 85, 'faltan cuadros de la punta');
-  } finally { tip.fill = fill; }
+    console.error('trazos anteriores repintados durante la escritura ' + before + ', al soltar ' + (count - before));
+  } finally { tip.fill = fill; kind.steps = steps; }
 }
 
 if (new URLSearchParams(location.search).get('solo') === 'punta') {

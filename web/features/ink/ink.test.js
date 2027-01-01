@@ -140,6 +140,31 @@ test('al soltar: lo pintado por partes es igual que repintarlo todo', async () =
     assert(far(now, again) < 40, `${brush} ${opacity}: ${far(now, again)} px`); assert(now.some((v) => v), brush); app.destroy();
   }
 });
+test('tinta sobre un repintado en curso: añade una sola vez sin reconstruir el fondo', async () => {
+  const app = await mount(['ink']), { doc, scene } = app;
+  const kind = app.kinds.get('stroke'), { steps, long } = kind;
+  const line = (color) => app.features.ink.make({ brush: 'fixed', color, opacity: 0.5, size: 12, points: pen([[120, 120], [145, 145]]) });
+  let visits = 0;
+  try {
+    await scene.settled();
+    kind.long = () => true;
+    kind.steps = function* (ctx, it, env) {
+      if (it.id === 'fondo' && ++visits === 1) {
+        doc.commit('Tinta', (tx) => tx.put(line('#ff0000')));
+      }
+      yield* steps(ctx, it, env);
+    };
+    doc.commit('Fondo', (tx) => {
+      tx.put({ ...line('#0000ff'), id: 'fondo' });
+      tx.put(line('#00ff00'));
+    });
+    const result = await shot(app);
+    eq(doc.size, 3);
+    eq(visits, 1, 'el fondo se volvió a pintar');
+    scene.redraw();
+    eq(far(result, await shot(app)), 0, 'la tinta se perdió o se duplicó');
+  } finally { kind.steps = steps; kind.long = long; app.destroy(); }
+});
 for (const brush of ['watercolor', 'pen']) test(`escritura densa con ${brush}: conserva capas, color y deshacer`, async () => {
   const app = await mount(['ink']), { doc, scene } = app;
   const layers = ['base', 'tinta'].map((id) => ({ ...doc.layers[0], id, name: id }));

@@ -20,7 +20,7 @@ const PAD = 144, AHEAD = 180;      // px pintados alrededor de la pantalla y ms 
 const KEEP = 400, SPARE = 10;      // px a partir de los que se suelta una loseta; lienzos de reserva en reposo
 const MAX_PIXELS = 16e6;            // tope de píxeles por lienzo: en pantallas enormes baja la nitidez, no la fluidez
 const MOVE_BUDGET = [1, 6], PATCH_BUDGET = 7, FREE_BUDGET = 11, WRITE_BUDGET = 6, REST_BUDGET = [13, 24], IDLE_BUDGET = 6;   // ms de pintado por cuadro
-const INK_BUDGET = 3, INK_STEPS = 256; // tope del repintado de fondo mientras avanza la punta
+const INK_MIN = 3, INK_MAX = 9, INK_STEPS = 256;
 const LATE_FRAME = 24;              // ms entre cuadros a partir de los que se pinta menos
 const SYNC_MS = 10;                 // una zona que cueste más se pinta por trozos
 const SYNC_MAX = 4000;
@@ -174,7 +174,7 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
    * Pinta las capas en target. Generador: cede el control tras cada elemento.
    * opts: { m, env, region (mundo), clip (px) , layers?, only?: Set, scratch, useView }
    */
-  function* paint(target, { m, env, region, clip, layers = doc.layers, only = null, scratch, useView = true, capture, cached, session }) {
+  function* paint(target, { m, env, region, clip, layers = doc.layers, only = null, scratch, useView = true, capture, cached, session, scanned }) {
     for (const layer of layers) {
       if (!layer.visible) continue;
       let alpha = layer.opacity ?? 1;
@@ -192,6 +192,7 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
         yield* spatial.visit(pending, region, (it) => {
           if ((!only || only.has(it.id)) && !(useView && hidden.has(it.id)) && it.id !== ghost?.id) take(it);
         });
+        scanned?.add(layer.id);
         if (capture && active) session.offsets.set(capture, list.length);
       }
       if (!items.length && !ghost && !cached?.has(layer.id)) continue;
@@ -327,6 +328,7 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
     }
     pool.give(tile.fresh);
     tile.fresh = pool.take(); tile.dirty = tile.patch = tile.redo = false; tile.late = tile.adds = null;
+    tile.scanned = new Set();
     if (!tile.ground) paintGround(tile);
     yield;
     // Si hay tinta densa por encima, aprovechar la primera pintura de la hoja
@@ -340,7 +342,7 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
     const session = maskSession;
     const capture = session && (tile.ctx || session.writing) && !maskTiles.has(tile) ? new Map() : null;
     try {
-      yield* paint(tile.fresh, { m: tile.m, env: envFor(tile.m, { sliced: true }), region, clip: SELF, scratch: jobScratch, capture, session });
+      yield* paint(tile.fresh, { m: tile.m, env: envFor(tile.m, { sliced: true }), region, clip: SELF, scratch: jobScratch, capture, session, scanned: tile.scanned });
       if (capture && session === maskSession && (capture.size || tile.ctx)) remember(tile, capture);
     } finally {
       if (capture && maskTiles.get(tile) !== capture) for (const ctx of capture.values()) pool.give(ctx);
@@ -349,7 +351,7 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
   function show(sheet, tile) {
     const { fresh, late, redo } = tile;
     const whole = !tile.patch;
-    tile.fresh = tile.late = null; tile.patch = tile.redo = false; sheet.show(tile, fresh);
+    tile.fresh = tile.late = tile.scanned = null; tile.patch = tile.redo = false; sheet.show(tile, fresh);
     if (late) { if (redo || (!maskTiles.has(tile) && isHeavy(late))) tile.dirty = true; else retouch(tile, late); }
     if (whole && overlap(screenIn(sheet), { x: tile.x * TILE, y: tile.y * TILE, w: TILE, h: TILE })) mirror = 'all';
     needPlace = true;
@@ -365,7 +367,10 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
   /** Avanza el pintado hasta agotar ms. → false si no queda nada que pintar. */
   function slice(ms, pen) {
     const t0 = performance.now(), writing = pen && t0 - inkAt < PEN_MS;
-    const end = t0 + (writing ? Math.min(ms, INK_BUDGET) : ms);
+    // Tras la punta, aprovechar parte del intervalo entre cuadros. Si se atrasan,
+    // reducir el tope con la misma señal que regula el movimiento de cámara.
+    const inkMs = Math.max(INK_MIN, Math.min(0.55 * pace, INK_MAX * budget / MOVE_BUDGET[1]));
+    const end = t0 + (writing ? inkMs : ms);
     let n = 0;
     do {
       if (task && !task.tile.gone && pen && !task.tile.ctx && !dirtyTile()) return true;          // espera a que pare el lápiz
@@ -437,7 +442,11 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
     endFade(); busy(); touchMirror(box);
     for (const sheet of [front, next]) for (const t of sheet?.tiles.values() ?? []) {
       if (!clipIn(t.m, box)) continue;
-      if (t.ctx && (!t.fresh || t.patch)) (t.adds ??= []).push(item);
+      // Si aún no se recorrió la capa, la lista ya incluye el trazo. En caso
+      // contrario se añade al final, sin descartar el trabajo en curso.
+      if (t.ctx && t.fresh && t.scanned && !t.late && !t.dirty) {
+        if (t.scanned.has(item.layer)) (t.adds ??= []).push(item);
+      } else if (t.ctx && (!t.fresh || t.patch)) (t.adds ??= []).push(item);
       else if (t.fresh) { t.late = union(t.late, box); t.redo = true; }
     }
     overview.append(item, box); schedule();
