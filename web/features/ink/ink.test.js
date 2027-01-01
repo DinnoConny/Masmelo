@@ -217,6 +217,22 @@ test('al soltar no se bloquea: el trazo no desaparece y el siguiente no pierde p
   const [a, b] = only(app); eq(app.doc.size, 2); eq(b.points[0], 20); eq(b.points.at(-6), 180); assert(a.z < b.z);
   await app.scene.settled(); await wait(40); eq(alpha('.cv-ink', list[450]), 0, 'se retira'); assert((await pixel(app, ...list[450].map(Math.round)))[3] > 60); assert((await pixel(app, 100, 20))[3] > 60); app.destroy();
 });
+test('la punta se pinta antes de otros trabajos del cuadro y se cancela sin dejar tinta', async () => {
+  const app = await mount(['ink']), { scene } = app;
+  use(app, { brush: 'pen', size: 4 }); await scene.settled();
+  const order = [], tip = app.stage.querySelector('.cv-ink-tip').getContext('2d'), fill = tip.fill;
+  tip.fill = function (...args) { order.push('punta'); return fill.apply(this, args); };
+  const off = scene.overlay('prueba', () => order.push('controles'));
+  try {
+    await drag(app, [[50, 100], [70, 110], [90, 100]], { up: false });
+    await new Promise(requestAnimationFrame);
+    eq(order[0], 'punta'); assert(order.includes('controles'));
+    app.input.cancel(); order.length = 0;
+    await drag(app, [[50, 120], [70, 110]], { up: false }); app.input.cancel();
+    await new Promise(requestAnimationFrame);
+    assert(!order.includes('punta')); eq(app.doc.size, 0);
+  } finally { off(); tip.fill = fill; app.destroy(); }
+});
 test('ráfaga antes del primer cuadro: soltar no repinta todo el aerógrafo en el lienzo provisional', async () => {
   const app = await mount(['ink']);
   use(app, { brush: 'airbrush', size: 40, opacity: 0.6 });

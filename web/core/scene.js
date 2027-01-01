@@ -20,6 +20,7 @@ const PAD = 144, AHEAD = 180;      // px pintados alrededor de la pantalla y ms 
 const KEEP = 400, SPARE = 10;      // px a partir de los que se suelta una loseta; lienzos de reserva en reposo
 const MAX_PIXELS = 16e6;            // tope de píxeles por lienzo: en pantallas enormes baja la nitidez, no la fluidez
 const MOVE_BUDGET = [1, 6], PATCH_BUDGET = 7, FREE_BUDGET = 11, WRITE_BUDGET = 6, REST_BUDGET = [13, 24], IDLE_BUDGET = 6;   // ms de pintado por cuadro
+const INK_BUDGET = 3, INK_STEPS = 256; // tope del repintado de fondo mientras avanza la punta
 const LATE_FRAME = 24;              // ms entre cuadros a partir de los que se pinta menos
 const SYNC_MS = 10;                 // una zona que cueste más se pinta por trozos
 const SYNC_MAX = 4000;
@@ -137,6 +138,23 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
     try { yield* drawSteps(ctx, item, envFor(m, { sliced: true })); } finally { ctx.restore(); }
   }
   const schedule = () => { raf ||= requestAnimationFrame(frame); };
+  // La punta comparte el cuadro con la escena si esta ya estaba esperando.
+  // Cuando solo cambia la tinta se ahorra todo el recorrido de las losetas.
+  const ink = new Set();
+  let inkFrame = 0, inkAt = -Infinity;
+  function flushInk() {
+    if (inkFrame) { cancelAnimationFrame(inkFrame); inkFrame = 0; }
+    for (const paint of [...ink]) {
+      if (!ink.delete(paint)) continue;
+      try { paint(); } catch (err) { console.error('[tinta]', err); }
+    }
+  }
+  function requestInk(paint) {
+    if (ink.has(paint)) return;
+    inkAt = performance.now();
+    ink.add(paint);
+    if (!raf && !inkFrame) inkFrame = requestAnimationFrame(flushInk);
+  }
 
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
@@ -346,7 +364,8 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
   }
   /** Avanza el pintado hasta agotar ms. → false si no queda nada que pintar. */
   function slice(ms, pen) {
-    const t0 = performance.now(), end = t0 + ms;
+    const t0 = performance.now(), writing = pen && t0 - inkAt < PEN_MS;
+    const end = t0 + (writing ? Math.min(ms, INK_BUDGET) : ms);
     let n = 0;
     do {
       if (task && !task.tile.gone && pen && !task.tile.ctx && !dirtyTile()) return true;          // espera a que pare el lápiz
@@ -359,6 +378,9 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
       let done = true;
       try { done = task.gen.next().done; n++; } catch (err) { console.error('[pintado]', err); }
       if (done) { const { sheet, tile } = task; task = null; if (!tile.ctx) show(sheet, tile); }
+      // El navegador puede encolar miles de operaciones gráficas en pocos ms.
+      // Con la punta en movimiento limita también el trabajo enviado a la GPU.
+      if (writing && n >= INK_STEPS) break;
     } while (!fade && performance.now() < end);
     learn(performance.now() - t0, n);
     return true;
@@ -500,6 +522,7 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
   }
   function frame(now = 0) {
     cancelAnimationFrame(raf); raf = 0;
+    if (ink.size) flushInk();
     if (pendingHide) { const area = pendingHide; pendingHide = null; repaint(area); }
     if (changed) { changed = false; quiet = 0; } else if (moving && ++quiet > 1 && performance.now() - last.t > REST_MS) rest();
     if (now) {
@@ -622,6 +645,11 @@ export function createScene({ stage, doc, kinds, view, events, assets, prefs }) 
   return {
     get dpr() { return dpr; },
     resize, redraw, repaint: (rect) => repaint(rect),
+    requestInk,
+    cancelInk(paint) {
+      ink.delete(paint);
+      if (!ink.size) { cancelAnimationFrame(inkFrame); inkFrame = 0; inkAt = -Infinity; }
+    },
     /** Pintor en coordenadas del MUNDO sobre el canvas vivo. fn(ctx, env). fn null = quitar. */
     painter: registry(painters, touchLive),
     /** Pintor en coordenadas de PANTALLA (px CSS) para controles sobre el lienzo. */

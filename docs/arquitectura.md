@@ -69,6 +69,7 @@ Los objetos conservan sus trazos y el identificador de plantilla en `figure`. La
 
 ## Repintado
 
+- Mientras escribes, la escena dibuja la punta antes de continuar con las zonas pendientes del fondo. Si solo cambia la tinta, se actualiza por separado. Para dejar tiempo a la escritura rápida, el trabajo de fondo cede tras 3 ms o 256 pasos de pintura por cuadro. Los pinceles que mezclan colores se componen dentro de su capa.
 - Al escribir debajo de otra capa, la escena conserva hasta doce imágenes de 512 × 512 píxeles. Cada copia recuerda qué trazos incluye. La siguiente pasada añade los nuevos y conserva el orden de las capas. La escena renueva las copias al cambiar de vista, modificar trazos anteriores o añadir 128 trazos seguidos.
 - La acuarela se mezcla sobre una copia de la capa original. Cuando se acumulan trazos cortos pendientes de pasar al dibujo, el navegador conserva solo el área pintada de los que ya terminaron.
 - La goma de corte consulta el índice espacial con `scene.visit`. `scene.hideMore` oculta los elementos afectados durante el gesto. Los fragmentos cortados vuelven a ser trazos independientes.
@@ -116,6 +117,8 @@ Posición inicial de los paneles: rueda arriba a la izquierda, Capas arriba a la
 ## Desarrollo
 
 Para medir la escritura sobre tinta, ejecuta `python tools/dev.py test ../../tests/stress` en Edge o añade `--firefox`. Usa una pantalla simulada de 1200 × 750 con densidad 2. Repite doce trazos en una zona despejada (`x=100`) y otra densa (`x=500`) con 400, 5000 y 12 000 trazos previos.
+
+Para medir la respuesta durante un trazo, ejecuta `python tools/dev.py test "../../tests/stress&solo=punta"`. La prueba genera 360 movimientos en 90 cuadros sobre 5000 trazos. En la segunda pasada también fuerza el repintado del fondo cada 30 cuadros. El dato `evento` mide desde el último movimiento de cada grupo hasta que se envía la orden de dibujar la punta al lienzo. La presentación física de la pantalla queda fuera de la medición.
 
 En la salida, `cuadro` y `soltar` muestran mediana, percentil 95 y máximo en milisegundos. `espera` mide desde que termina la ráfaga hasta que la escena se pone al día. `repintados` cuenta los trazos anteriores procesados por el pintado por pasos y `lienzos` cuenta las superficies provisionales de pantalla completa de la tinta. La prueba comprueba que se conserven los doce trazos y que no se acumulen esas superficies.
 

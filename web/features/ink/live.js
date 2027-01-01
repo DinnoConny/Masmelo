@@ -44,8 +44,8 @@ export function createLive({ scene, renderer, view, events, stage, prefs }) {
     sheet.className = 'cv cv-ink'; tip.className = 'cv-ink-tip'; tip.hidden = true; tip.width = tip.height = 0;
     group.append(sheet, tip);                              // la opacidad va en el grupo: donde se pisan no se oscurece
     const ctx = sheet.getContext('2d', options), b = {
-      group, sheet, tip, ctx, end: tip.getContext('2d', options), busy: false, owner: null, raf: 0, used: null, view: null,   // used: zona pintada, en px
-      schedule() { b.raf ||= requestAnimationFrame(() => { b.raf = 0; b.owner?.(); }); },
+      group, sheet, tip, ctx, end: tip.getContext('2d', options), busy: false, owner: null, used: null, view: null,   // used: zona pintada, en px
+      schedule() { if (b.owner) scene.requestInk(b.owner); },
       wipe() { const r = b.used; if (!r) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(r.x, r.y, r.w, r.h); b.used = null; },
       clear() { b.wipe(); tip.hidden = true; },
       free() {
@@ -177,7 +177,7 @@ export function createLive({ scene, renderer, view, events, stage, prefs }) {
         if (ended) return;
         ended = true;
         if (layers) { virtual(null, cancelled ? inflate(union(box, lastTail) ?? NONE, 2 * item.unit) : null); return; }
-        board.owner = null; cancelAnimationFrame(board.raf); board.raf = 0;
+        scene.cancelInk(board.owner); board.owner = null;
         if (wait) keepUntilPainted(board); else board.free();
       },
       /** Cierra la línea: con los mismos puntos, los elementos guardados no recalculan nada. */

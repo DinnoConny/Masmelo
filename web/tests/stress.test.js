@@ -59,7 +59,47 @@ async function write(app, x) {
   return 'cuadro ' + stats(gaps) + ' soltar ' + stats(ups) + ' repintados ' + paints + ' lienzos ' + boards + ' espera ' + Math.round(performance.now() - start);
 }
 
-for (const n of [400, 5000, 12000]) for (const [brush, layer] of [['pen', 'arriba'], ['pen', 'abajo'], ['pen', 'mixta'], ['watercolor', 'arriba']]) {
+// Con &solo=punta se mide el envío de la punta al canvas, sin incluir la presentación física.
+async function measureTip(app, repaint) {
+  const r = app.stage.getBoundingClientRect(), tip = app.stage.querySelector('.cv-ink-tip').getContext('2d');
+  const fill = tip.fill, delays = [], work = [], gaps = [];
+  let sent = 0, painted = 0;
+  tip.fill = function (...args) { fill.apply(this, args); painted = performance.now(); };
+  function fire(type, i) {
+    app.stage.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, pointerType: 'pen', pointerId: 2, button: type === 'pointermove' ? -1 : 0,
+      buttons: type === 'pointerup' ? 0 : 1, pressure: 0.55,
+      clientX: r.left + 600 + 125 * Math.sin(i / 17), clientY: r.top + 375 + 50 * Math.sin(i / 3),
+    }));
+  }
+  try {
+    let last = await frame();
+    fire('pointerdown', 0);
+    for (let k = 0; k < 90; k++) {
+      painted = 0;
+      if (repaint && k % 30 === 0) app.scene.repaint({ x: -140, y: -80, w: 280, h: 160 });
+      for (let i = 1; i <= 4; i++) { sent = performance.now(); fire('pointermove', k * 4 + i); }
+      const now = await frame();
+      gaps.push(now - last); last = now;
+      if (painted >= sent && painted) { delays.push(painted - sent); work.push(painted - now); }
+    }
+    fire('pointerup', 360);
+    const end = performance.now();
+    await app.scene.settled();
+    const settle = Math.round(performance.now() - end);
+    console.error('punta ' + (repaint ? 'con repintado' : 'normal') + ' muestras ' + delays.length + ' evento ' + stats(delays) + ' inicio de cuadro ' + stats(work) + ' intervalos ' + stats(gaps) + ' espera ' + settle);
+    assert(delays.length >= 85, 'faltan cuadros de la punta');
+  } finally { tip.fill = fill; }
+}
+
+if (new URLSearchParams(location.search).get('solo') === 'punta') {
+  let app;
+  test('preparar escritura rápida', async () => { app = await setup(5000, 'arriba', 'pen'); });
+  for (const repaint of [false, true]) test('punta con repintado ' + repaint, async () => {
+    await measureTip(app, repaint);
+    if (repaint) app.destroy();
+  });
+} else for (const n of [400, 5000, 12000]) for (const [brush, layer] of [['pen', 'arriba'], ['pen', 'abajo'], ['pen', 'mixta'], ['watercolor', 'arriba']]) {
   const label = [n, brush, layer].join(' ');
   let app;
   test('preparar ' + label, async () => { app = await setup(n, layer, brush); });

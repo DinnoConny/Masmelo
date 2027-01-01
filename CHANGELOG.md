@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.4.8] - 2027-01-01
+
+### Mejorado
+
+- La punta del lápiz tiene prioridad sobre el repintado del fondo durante la escritura rápida.
+- La prueba de esfuerzo mide la respuesta durante el trazo y la espera al levantar el lápiz por separado.
+
 ## [0.4.7] - 2027-01-01
 
 ### Mejorado
