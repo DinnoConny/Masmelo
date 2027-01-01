@@ -65,7 +65,7 @@ En la barra superior derecha, **Precisión**, **Capas** y **Objetos** comparten 
 
 Para cambiar una conexión, selecciona la flecha y arrastra uno de sus extremos a otro punto. Suéltalo en un espacio libre para separarlo. Mantén `Alt` al ajustar el extremo para evitar que se adhiera a un punto cercano. También puedes conectar imágenes y textos.
 
-Con **Editar** (`D`) puedes arrastrar una figura desde el primer contacto. Empieza en un espacio vacío y rodea varios elementos con el lápiz para seleccionarlos juntos. Toca en el fondo para quitar la selección. Pulsa otra vez el botón **Editar** para volver al pincel.
+Con **Editar** (`D`) puedes arrastrar una figura desde el primer contacto. Para elegir otro objeto dentro del marco, tócalo directamente. Si la punta se desplaza un poco al apoyarla, la figura se queda en su sitio. Empieza en un espacio vacío y rodea varios elementos con el lápiz para seleccionarlos juntos. Toca en el fondo para quitar la selección. Pulsa otra vez el botón **Editar** para volver al pincel.
 
 ### Añadir iconos de aplicaciones
 

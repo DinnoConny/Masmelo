@@ -9,7 +9,7 @@ import { unitFor, optionsRadius, visible, facing, cornerFor } from './place.js';
 import { createChartView } from './chart-view.js';
 import { createArcs } from './arcs.js';
 import { createCard } from './card.js';
-import { isPen, SLIM, sizeOf } from '../../core/contact.js';
+import { isPen, landsAtTip, SLIM, sizeOf } from '../../core/contact.js';
 import { press } from './press.js';
 import * as ops from './palettes.js';
 
@@ -31,9 +31,10 @@ export function chartSheet(unit, paper, ready) {
 
 export function createColorWheel(app, store, picker) {
   const { ui, style, prefs, events, root } = app;
-  let live = null, penAt = -Infinity, tipX = 0, tipY = 0;
+  let live = null, penAt = -Infinity, hover = false, tipX = 0, tipY = 0;
   function noteTip(e) {
     if (!isPen(e)) return;
+    hover = e.type === 'pointermove' && !e.buttons && !(e.pressure > 0);
     penAt = e.timeStamp; tipX = e.clientX; tipY = e.clientY;
   }
   const round = () => (app.features.wheel?.mode ?? 'wheel') === 'wheel';
@@ -213,8 +214,11 @@ export function createColorWheel(app, store, picker) {
     on(el, 'pointerdown', (e) => {
       if (blocked || (e.target !== surface && !onKnob(e))) return;
       // Una punta fina junto al último punto de vuelo no es la palma.
-      const recent = e.timeStamp - penAt < PALM_MS;
-      const pen = isPen(e) || (e.pointerType === 'touch' && recent && sizeOf(e) <= SLIM && Math.hypot(e.clientX - tipX, e.clientY - tipY) <= 24);
+      const age = e.timeStamp - penAt, recent = age < PALM_MS;
+      const distance = Math.hypot(e.clientX - tipX, e.clientY - tipY);
+      const pen = isPen(e) || (hover && landsAtTip(e, age, distance)) ||
+        (e.pointerType === 'touch' && recent && sizeOf(e) <= SLIM && distance <= 24);
+      if (pen) hover = false;
       if (e.pointerType === 'touch' && recent && !pen) return;
       if (now === 'chart' && Math.hypot(e.clientX - centre.x, e.clientY - centre.y) > REACH * unit + 12) { close(); return; }
       view.down(e, pen);

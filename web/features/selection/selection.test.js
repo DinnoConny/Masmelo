@@ -271,6 +271,21 @@ test('filtros: parcial, bloqueados, capa activa y capas ocultas', async () => {
   app.doc.commit('ocultar', (tx) => tx.layers(app.doc.layers.map((l) => (l.id === first.id ? { ...l, visible: false } : l))));
   eq(app.selection.size, 0); app.features.selection.selectAll(); eq(app.selection.size, 0); app.destroy();
 });
+test('lápiz: un toque con deriva elige una vez y no desplaza la figura', async () => {
+  for (const mode of ['lasso', 'pick', 'edit']) {
+    const { app, ids, get } = await setup(undefined, { 'select.tool': mode });
+    app.tools.activate(mode === 'edit' ? 'edit' : 'select');
+    await drag(app, [[190, 220], [182, 221]], { tiltX: 45 });
+    eq(app.selection.ids, ids, mode); eq(get(0).pts[0], [200, 200], mode);
+    app.destroy();
+  }
+});
+test('editar: se puede tocar otro objeto dentro del marco seleccionado', async () => {
+  const { app, ids } = await setup([quad(100, 200), quad(400, 200), quad(250, 200)]);
+  app.tools.activate('edit'); app.selection.set(ids.slice(0, 2));
+  await drag(app, [[280, 220]]);
+  eq(app.selection.ids, [ids[2]]); app.destroy();
+});
 test('selector: elige al soltar, también con Mayús desde el lazo', async () => {
   const { app, ids } = await setup([quad(100, 150), quad(300, 150)], { 'select.tool': 'pick' });
   app.tools.activate('select');

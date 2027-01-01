@@ -13,7 +13,7 @@ export function press(el, { tap, hold, start, move, end }) {
   el.addEventListener('pointerdown', (e) => {
     if (e.button) return;
     const id = e.pointerId, x = e.clientX, y = e.clientY;
-    const slop = isPen(e) ? PEN_SLOP : SLOP;
+    let pen = isPen(e);
     let state = 'idle';
     try { el.setPointerCapture(id); } catch { /* puntero sintético */ }
     const timer = hold && setTimeout(() => { if (state === 'idle') { state = 'held'; hold(e); } }, HOLD_MS);
@@ -23,7 +23,8 @@ export function press(el, { tap, hold, start, move, end }) {
       if (state === 'drag') end?.(m, cancelled); else if (state === 'idle' && !cancelled) tap?.(m);
     };
     on('pointermove', (m) => {
-      if (state === 'idle' && (start || move) && Math.hypot(m.clientX - x, m.clientY - y) > slop) { state = 'drag'; clearTimeout(timer); start?.(e); }
+      pen ||= isPen(m);
+      if (state === 'idle' && (start || move) && Math.hypot(m.clientX - x, m.clientY - y) > (pen ? PEN_SLOP : SLOP)) { state = 'drag'; clearTimeout(timer); start?.(e); }
       if (state === 'drag') move?.(m, m.clientX - x, m.clientY - y);
     });
     on('pointerup', (m) => finish(m, false));

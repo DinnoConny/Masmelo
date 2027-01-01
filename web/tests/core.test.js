@@ -305,6 +305,15 @@ test('lápiz inclinado: el perfil de los dedos no descarta un contacto junto a l
   fireAt(r.app, t + 24, 'pointerup', 145, 100, o);
   eq(r.kept().length, 1); eq(r.xs(), [100, 145]); await finish(r.app);
 });
+test('una punta ancha tras el vuelo sigue siendo lápiz aunque se pierda la inclinación', async () => {
+  const r = await scribe({ fingerAction: 'pan', fingerProfile: { size: 20, force: false } });
+  const t = performance.now(), o = { ...asTouch, width: 18, height: 9 };
+  fireAt(r.app, t, 'pointermove', 90, 100, { buttons: 0, pressure: 0, tiltY: 35 });
+  fireAt(r.app, t + 8, 'pointerdown', 100, 100, o);
+  fireAt(r.app, t + 16, 'pointermove', 106, 100, o);
+  fireAt(r.app, t + 24, 'pointerup', 106, 100, o);
+  eq(r.kept().length, 1); eq(r.xs(), [100, 106]); await finish(r.app);
+});
 test('lápiz a: el tipo cambia a mitad con el mismo id, y se conserva la presión', async () => {
   for (const type of ['touch', 'mouse']) {
     const { app, strokes, xs } = await scribe(), flip = { pointerType: type, pressure: type === 'mouse' ? 0 : 1 };

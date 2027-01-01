@@ -213,7 +213,7 @@ export function createTransformer(app, { opts, secondFinger, onChange }) {
     return pointInPolygon(ev.sx, ev.sy, l.quad) ? { inside: true } : null;
   }
 
-  function drag(ev0, { update, tap, label }) {
+  function drag(ev0, { update, tap, label, slop = SLOP }) {
     let started = false, items = null, cost = 0, slow = false;
     const start = () => {
       started = true; items = targets();
@@ -239,7 +239,7 @@ export function createTransformer(app, { opts, secondFinger, onChange }) {
     const stop = () => { live = null; };
     return {
       onMove(ev) {
-        if (!started) { if (Math.hypot(ev.sx - ev0.sx, ev.sy - ev0.sy) < SLOP) return; start(); }
+        if (!started) { if (Math.hypot(ev.sx - ev0.sx, ev.sy - ev0.sy) < slop) return; start(); }
         show(ev);
       },
       onUp(ev) {
@@ -284,7 +284,7 @@ export function createTransformer(app, { opts, secondFinger, onChange }) {
     const few = targets();
     if (few.length <= 8) for (const it of few) keys.push(...kinds.keyPoints(it).slice(0, 12));
     return drag(ev0, {
-      label: 'Mover', tap,
+      label: 'Mover', tap, slop: tap && ev0.pointerType === 'pen' ? 10 : SLOP,
       update(ev) {
         let dx = ev.x - ev0.x, dy = ev.y - ev0.y;
         if (ev.shift || secondFinger(ev)) { if (Math.abs(ev.sx - ev0.sx) > Math.abs(ev.sy - ev0.sy)) [dx, dy] = alongScreen(dx, dy, 0); else [dx, dy] = alongScreen(dx, dy, 1); }

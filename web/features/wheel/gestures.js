@@ -1,6 +1,8 @@
 // Toque, mantener pulsado, arrastre y pellizco sobre las piezas marcadas con data-part.
 // El contacto se captura en el contenedor HTML, no en el SVG, para que Firefox lo trate igual que los demás.
-// No se mira el tipo de puntero: Firefox en Android puede cambiarlo entre lápiz y dedo durante un mismo contacto.
+// Firefox en Android puede cambiar de lápiz a dedo. Conservamos la identificación durante el gesto.
+
+import { isPen, sizeOf, SLIM } from '../../core/contact.js';
 
 const HOLD_MS = 420, SAME = 28, FLICK = { ms: 240, px: 9 };
 
@@ -45,8 +47,15 @@ export function gestures(root, on) {
     const part = partOf(e), at = { x: e.clientX, y: e.clientY };
     if (e.button === 2) { handledAt = e.timeStamp; if (part) on.hold?.(part, e); return; }
     if (e.button) return;
+    // La palma sobre la rueda no debe cancelar el toque del lápiz con un pellizco.
     const twin = one && points.get(one.id);
-    if (twin && Math.hypot(twin.x - at.x, twin.y - at.y) < SAME) { points.delete(one.id); one.id = e.pointerId; points.set(e.pointerId, at); return; }   // el mismo contacto con otro id
+    const near = twin && Math.hypot(twin.x - at.x, twin.y - at.y) < SAME;
+    if (one?.pen && e.pointerType === 'touch' && !isPen(e) && (!near || sizeOf(e) > SLIM)) return;
+    if (near) { // el mismo contacto con otro id
+      points.delete(one.id); one.id = e.pointerId; one.pen ||= isPen(e); points.set(e.pointerId, at);
+      try { root.setPointerCapture(e.pointerId); } catch { /* puntero sintético */ }
+      return;
+    }
     if (one?.solo || points.size > 1) return;                // la palma no cuenta
     points.set(e.pointerId, at);
     try { root.setPointerCapture(e.pointerId); } catch { /* puntero sintético */ }
@@ -54,7 +63,7 @@ export function gestures(root, on) {
       if (!on.pinch) { points.delete(e.pointerId); return; }
       drop(e, true); pinch = pair(); on.pinchStart?.(); return;
     }
-    const mine = one = { id: e.pointerId, part, x: at.x, y: at.y, time: e.timeStamp, state: 'idle', reach: 0, timer: 0 };
+    const mine = one = { id: e.pointerId, pen: isPen(e), part, x: at.x, y: at.y, time: e.timeStamp, state: 'idle', reach: 0, timer: 0 };
     press(part);
     if (part) one.timer = setTimeout(() => {
       if (one !== mine || mine.state !== 'idle') return;
@@ -69,6 +78,7 @@ export function gestures(root, on) {
     if (pinch) { if (points.size >= 2) { const q = pair(); on.pinch(q.d / pinch.d, q.x - pinch.x, q.y - pinch.y); } return; }
     if (!one || one.id !== e.pointerId) return;
     const d = Math.hypot(e.clientX - one.x, e.clientY - one.y);
+    one.pen ||= isPen(e);
     one.reach = Math.max(one.reach, d);
     if ((one.state === 'idle' || one.state === 'lifted') && d > (on.slop?.(one.part) ?? 6)) {
       clearTimeout(one.timer);

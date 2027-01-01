@@ -13,7 +13,7 @@
 // palma apoyada). Si solo es fino y un dedo hace lo automático, dibuja; con un segundo contacto pasa a ser un gesto.
 
 import { clamp } from './util.js';
-import { HOLD, SLIM, sizeOf, narrowest, lean, pressureOf, tilted, isPen, penClue, learnFingers, reaches, releaseSpeed, ease } from './contact.js';
+import { HOLD, SLIM, landsAtTip, sizeOf, narrowest, lean, pressureOf, tilted, isPen, penClue, learnFingers, reaches, releaseSpeed, ease } from './contact.js';
 
 const SLOP = 7;             // px que puede temblar un toque
 const TAP_MS = 320;
@@ -29,7 +29,7 @@ export function createInput({ stage, view, tools, prefs, events, commands, motio
   const interceptors = [];
   let stroke = null;                 // ver begin()
   let gesture = null;                // { max, start, moved, last }
-  let penAt = -1e9;
+  let penAt = -1e9, hoverAt = -Infinity;
   const penSeen = () => prefs.get('penSeen', false);
   let spacePan = false, pan = null, track = [];
 
@@ -358,7 +358,11 @@ export function createInput({ stage, view, tools, prefs, events, commands, motio
 
   // ── Pulsar, mover y soltar ───────────────────────────────────────────────
   const finger = (sx, sy, time, size) => ({ sx, sy, x0: sx, y0: sy, time, size, force: false });
-  /** ¿Este táctil es el lápiz? Con solo una huella fina, dibuja si el dedo está en automático y no es otro trozo de una palma apoyada. */
+  function landsHere(e) {
+    const [sx, sy] = local(e);
+    return landsAtTip(e, e.timeStamp - hoverAt, gap({ sx, sy }, tip));
+  }
+  /** Con solo una huella fina, dibuja si el dedo está en automático y no es parte de la palma. */
   function actsAsPen(e) {
     const profile = prefs.get('fingerProfile', null), resting = [...shadows.values()].map((t) => t.size);
     // La huella inclinada puede superar el umbral aprendido de los dedos.
@@ -381,6 +385,10 @@ export function createInput({ stage, view, tools, prefs, events, commands, motio
     if (e.pointerType === 'pen') return penDown(e);
     if (e.pointerType === 'touch') {
       if (e.isTrusted && e.isPrimary) { touches.clear(); shadows.clear(); gesture = null; }   // no hay más dedos: lo demás son restos
+      if (!touches.size && hoverAt === tip.time && landsHere(e)) {
+        hoverAt = -Infinity;
+        return penDown(e);
+      }
       if (actsAsPen(e)) return penDown(e, !tilted(e));
       if (e.timeStamp - penAt < PALM_MS) return;
       if (stroke && touches.size === 1 && stroke.moved && e.timeStamp - stroke.start.time > DRAWN_MS) return;   // roce a mitad de un trazo
@@ -430,7 +438,10 @@ export function createInput({ stage, view, tools, prefs, events, commands, motio
   function onMove(e) {
     if (startsLate(e)) return;
     if (stroke?.pen) { if (joins(e)) penMove(e); return; }
-    if (e.pointerType === 'pen') noteTip(...local(e), e.timeStamp);
+    if (e.pointerType === 'pen') {
+      noteTip(...local(e), e.timeStamp);
+      if (!e.buttons && !(e.pressure > 0)) hoverAt = e.timeStamp;
+    }
     // Ratón o lápiz sin botones ni presión: se soltó fuera y no llegó el aviso.
     if (e.pointerType !== 'touch' && !e.buttons && !(e.pointerType === 'pen' && e.pressure > 0)) {
       if (stroke?.id === e.pointerId && stroke.start.buttons) finishLost();

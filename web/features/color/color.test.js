@@ -199,6 +199,19 @@ test('el lápiz inclinado elige la muestra inicial aunque se desplace o se anunc
   tap(s, [780, 590], { width: 55, height: 48 }); assert(app.features.color.isOpen);
   app.destroy();
 });
+test('carta: acepta la punta ancha tras el vuelo y la inclinación que llega al mover', async () => {
+  const app = await withSquare(); app.features.color.open(AT, { mode: 'chart' });
+  const s = $(app, '.cw-surface'), [x, y] = spot(app, code('Ve25'));
+  fire(s, 'pointerdown', x, y);
+  fire(s, 'pointermove', x + 13, y, { tiltY: 35 });
+  fire(s, 'pointerup', x + 13, y);
+  eq(app.style.get().color, code('Ve25').hex);
+  await wait(320);
+  const p = spot(app, code('Ro26'));
+  fire(s, 'pointermove', ...p, { pointerType: 'pen', tiltX: 40 });
+  tap(s, p, { width: 18, height: 9 });
+  eq(app.style.get().color, code('Ro26').hex); app.destroy();
+});
 for (const pointerType of ['pen', 'touch']) test(`arrastrar gira 1:1 con ${pointerType}, sigue por impulso y no elige`, async () => {
   const app = await withSquare(), before = app.style.get().color, o = { pointerType }; app.features.color.open(AT, { mode: 'chart' }); await wait(260);
   const s = $(app, '.cw-surface'), on = around(300), t0 = turnOf(app);

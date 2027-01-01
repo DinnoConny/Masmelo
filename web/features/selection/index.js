@@ -9,6 +9,7 @@ import { lassoTakes, expandGroups, combine } from './pick.js';
 import { icons } from './icons.js';
 
 const SLOP = 4;
+const tapRadius = (ev) => ev.pointerType === 'pen' ? 12 : SLOP;
 const ROSE = '#c4746a';
 
 export function install(app) {
@@ -50,7 +51,7 @@ export function install(app) {
   };
   /** Elemento bajo el punto: primero lo que se toca de lleno, luego lo cercano. */
   function pickAt(ev) {
-    const far = (ev.pointerType === 'touch' ? 14 : 8) / view.zoom;
+    const far = (ev.pointerType === 'touch' ? 14 : ev.pointerType === 'pen' ? 12 : 8) / view.zoom;
     const area = { x: ev.x - far, y: ev.y - far, w: 2 * far, h: 2 * far };
     const nearby = [];
     for (const l of [...doc.layers].reverse()) {
@@ -63,7 +64,8 @@ export function install(app) {
       }
     }
     let interior = null;
-    for (const tol of [1.5 / view.zoom, far]) {
+    const radii = ev.pointerType === 'pen' ? [1.5 / view.zoom, 6 / view.zoom, far] : [1.5 / view.zoom, far];
+    for (const tol of radii) {
       for (const it of nearby) {
         if (kinds.hit(it, ev.x, ev.y, tol)) return it;
         // En las figuras huecas también vale el interior. Las líneas, el texto y otros
@@ -122,7 +124,7 @@ export function install(app) {
     return {
       onMove(ev) {
         if (inner) return inner.onMove(ev);
-        if (!moved && Math.hypot(ev.sx - ev0.sx, ev.sy - ev0.sy) < SLOP) return;
+        if (!moved && Math.hypot(ev.sx - ev0.sx, ev.sy - ev0.sy) < tapRadius(ev0)) return;
         moved = true; clearTimeout(timer);
         for (const p of ev.coalesced ?? [ev]) {
           const [lx, ly] = lasso[lasso.length - 1];
@@ -145,7 +147,10 @@ export function install(app) {
     const look = (ev) => { aim = { x: ev.x, y: ev.y, item: pickAt(ev) }; touch(); };
     look(ev0);
     return {
-      onMove(ev) { moved ||= Math.hypot(ev.sx - ev0.sx, ev.sy - ev0.sy) > SLOP; look(ev); },
+      onMove(ev) {
+        moved ||= Math.hypot(ev.sx - ev0.sx, ev.sy - ev0.sy) > tapRadius(ev0);
+        if (moved || !aim?.item || ev0.pointerType !== 'pen') look(ev);
+      },
       onUp() {
         const it = aim?.item; aim = null; touch();
         if (it) choose([it.id]); else if (!moved) selection.clear();
@@ -207,8 +212,10 @@ export function install(app) {
       if (selection.size === 1 && it?.type === 'text' && !other(ev)) app.features.text?.edit(it.id);
     };
     const hit = selection.size && transformer.probe(ev);
-    if (hit && (!hit.inside || !other(ev))) return transformer.grab(ev, { tap: write });
+    if (hit && !hit.inside) return transformer.grab(ev, { tap: write });
     const it = pickAt(ev);
+    // Un objeto visible dentro de la caja se puede elegir sin deseleccionar antes.
+    if (hit && !other(ev) && (!it || selection.has(it.id))) return transformer.grab(ev, { tap: write });
     if (!it) {
       if (fingerPans(ev)) return null;
       if (!other(ev)) selection.clear();

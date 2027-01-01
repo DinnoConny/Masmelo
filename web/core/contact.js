@@ -40,6 +40,10 @@ export const isPen = (e) => e.pointerType === 'pen' || (e.pointerType === 'touch
 // Tolerancia de botones y muestras. Nunca filtra los puntos de un trazo.
 export const PEN_SLOP = 20;
 
+// Solo el vuelo real confirma una punta ancha. Un toque anterior no basta.
+export const landsAtTip = (e, age, distance) =>
+  e.pointerType === 'touch' && age >= 0 && age < 100 && distance <= 24 && sizeOf(e) <= 20;
+
 /** Huella más ancha que aún puede ser la punta. profile: { size, force } de los dedos de este equipo, o null. */
 export const narrowest = (profile) => (profile?.size > HAIR ? Math.min(15, profile.size * 0.3) : SLIM);
 /**

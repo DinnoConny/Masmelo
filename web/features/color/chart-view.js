@@ -2,7 +2,7 @@
 // y un toque elige la celda que haya debajo.
 
 import { h } from '../../core/ui.js';
-import { PEN_SLOP } from '../../core/contact.js';
+import { isPen, PEN_SLOP } from '../../core/contact.js';
 import { colorName, labelInk } from './convert.js';
 import { cellAt, centreOf, neighbour } from './chart.js';
 import { turnBetween, flingSpeed, glide } from './place.js';
@@ -75,7 +75,7 @@ export function createChartView({ cells, surface, centre, tap, hold }) {
 
   const polar = (e) => { const c = centre(), x = e.clientX - c.x, y = e.clientY - c.y; return { x, y, r: Math.hypot(x, y), a: Math.atan2(y, x) }; };
   function down(e, pen) {
-    if (e.button || (drag && !(pen && !drag.pen))) return;
+    if (e.button || (drag && !pen)) return;
     if (drag) finish(null);
     const caught = Math.abs(speed) > 0.0006, p = polar(e);              // tocarla en marcha solo la para
     halt();
@@ -93,6 +93,7 @@ export function createChartView({ cells, surface, centre, tap, hold }) {
       return;
     }
     if (e.pointerId !== drag.id) return;
+    drag.pen ||= isPen(e);
     const p = polar(e);
     if (!drag.spin) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) <= (drag.pen ? PEN_SLOP : SLOP)) return;

@@ -104,6 +104,14 @@ test('los grosores se leen derechos y el color activo tiene contraste', async ()
   eq(getComputedStyle(numbers[0]).fill, 'rgb(255, 255, 255)');
   app.destroy();
 });
+test('la palma no cancela la elección del lápiz en la rueda', async () => {
+  const app = await ready(), p = center(part(app, 'slot:2'));
+  await touch([p], { type: 'pen', up: false });
+  const tip = touch.target;
+  await touch([center(part(app, 'slot:4'))], { id: 2, type: 'touch' });
+  tip.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, pointerType: 'pen', clientX: p[0], clientY: p[1] }));
+  eq(app.style.index, 2); app.destroy();
+});
 test('un temblor al elegir una ranura nunca inicia el arrastre ni cambia de sitio la rueda', async () => {
   const app = await ready(), el = app.root.querySelector('.wheel'), pos = el.style.transform;
   for (const [i, type] of [[1, 'pen'], [2, 'touch'], [3, 'mouse']]) {
