@@ -17,6 +17,7 @@ import { installShortcuts } from './shortcuts.js';
 const MODES = [['wheel', 'Rueda', 'wheel-ring'], ['toolbar', 'Barra', 'wheel-bar'], ['compact', 'Compacta', 'wheel-compact']];
 const KEY = 'toolWheel';                 // «wheel» ya es la preferencia de la rueda del ratón
 const NONE = { size: false, opacity: false, smoothing: false, color: false };
+const SCRUB_START = 8;
 const SPAN = { size: 360, opacity: 200, smoothing: 200 };      // px de recorrido para toda la escala
 const isEraser = (s) => s.tool === 'slice' || s.tool === 'erase-item';
 
@@ -231,7 +232,8 @@ export function install(app) {
   /** El valor sigue al dedo; al alejarse del eje, cada vez más despacio. */
   function slide(part, dx, dy, e) {
     const v = VALUES[part];
-    if (scrub.x == null) { const k = 1 - actions.slop(part) / Math.max(1, Math.hypot(dx, dy)); scrub.x = e.clientX - dx * k; scrub.y = e.clientY - dy * k; }   // sin salto y sin perder lo ya recorrido
+    // Una vez confirmado el arrastre, conservar el recorrido habitual con cualquier puntero.
+    if (scrub.x == null) { const k = 1 - SCRUB_START / Math.max(1, Math.hypot(dx, dy)); scrub.x = e.clientX - dx * k; scrub.y = e.clientY - dy * k; }
     if (!scrub.axis || Math.hypot(dx, dy) < 24) scrub.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
     const flat = scrub.axis === 'x', step = flat ? e.clientX - scrub.x : scrub.y - e.clientY, gain = fineGain(flat ? dy : dx);
     scrub.x = e.clientX; scrub.y = e.clientY;
@@ -248,7 +250,7 @@ export function install(app) {
   }
   const actions = {
     // En los botones se tolera el temblor de casi media ranura. El borde sigue siendo el asa precisa.
-    slop: (part) => (scrubs(part) ? 8 : !part || part === 'rim' ? 7 : 20),
+    slop: (part, pen) => (scrubs(part) ? (pen ? 16 : SCRUB_START) : !part || part === 'rim' ? 7 : 20),
     press(part) { if (isSlot(part)) view.aim?.(indexOf(part)); },
     release() { view.aim?.(); },
     tap(part) {

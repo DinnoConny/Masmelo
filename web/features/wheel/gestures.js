@@ -11,7 +11,7 @@ const HOLD_MS = 420, SAME = 28, FLICK = { ms: 240, px: 9 };
  *   press(parte), release()          al apoyar y al levantar
  *   tap(parte, e), hold(parte, e)
  *   lift(parte) → bool               al mantener: true si se puede arrastrar; entonces hold llega al soltar sin mover
- *   slop(parte) → px                 cuánto hay que mover para que empiece el arrastre
+ *   slop(parte, lápiz) → px          cuánto hay que mover para que empiece el arrastre
  *   start(parte, e, levantada) → bool | 'solo'    'solo': un segundo dedo no lo convierte en pellizco
  *   move(parte, dx, dy, e), end(parte, e, 'done' | 'cancel' | 'tap')
  *   pinchStart(), pinch(factor, dx, dy), pinchEnd()
@@ -26,6 +26,8 @@ export function gestures(root, on) {
     root.querySelector('.pressed')?.classList.remove('pressed');
     if (part) { root.querySelector(`[data-part="${part}"]`)?.classList.add('pressed'); on.press?.(part); } else on.release?.();
   }
+  // Los valores rápidos son botones sin arrastre. Vale toda la superficie del botón.
+  const inside = (r, e) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
   function drop(e, cancelled) {
     if (!one) return;
     const s = one; one = null;
@@ -35,7 +37,7 @@ export function gestures(root, on) {
       const flick = !cancelled && !s.lifted && s.reach < FLICK.px && e.timeStamp - s.time < FLICK.ms;
       on.end?.(s.part, e, flick ? 'tap' : cancelled ? 'cancel' : 'done');
       if (flick && s.part) on.tap?.(s.part, e);
-    } else if (s.state === 'idle' && !cancelled && s.part) on.tap?.(s.part, e);
+    } else if (s.state === 'idle' && !cancelled && s.part && (!s.button || inside(s.button, e))) on.tap?.(s.part, e);
     else if (s.state === 'lifted') { if (cancelled) on.end?.(s.part, e, 'cancel'); else { on.end?.(s.part, e, 'tap'); on.hold?.(s.part, e); } }
   }
 
@@ -47,6 +49,10 @@ export function gestures(root, on) {
     const part = partOf(e), at = { x: e.clientX, y: e.clientY };
     if (e.button === 2) { handledAt = e.timeStamp; if (part) on.hold?.(part, e); return; }
     if (e.button) return;
+    // Una pulsación nueva puede llegar sin que se haya recibido el final de la anterior.
+    if (one && !on.start && (one.id === e.pointerId || isPen(e))) {
+      points.delete(one.id); drop(e, true);
+    }
     // La palma sobre la rueda no debe cancelar el toque del lápiz con un pellizco.
     const twin = one && points.get(one.id);
     const near = twin && Math.hypot(twin.x - at.x, twin.y - at.y) < SAME;
@@ -64,6 +70,7 @@ export function gestures(root, on) {
       drop(e, true); pinch = pair(); on.pinchStart?.(); return;
     }
     const mine = one = { id: e.pointerId, pen: isPen(e), part, x: at.x, y: at.y, time: e.timeStamp, state: 'idle', reach: 0, timer: 0 };
+    if (!on.start && part) mine.button = e.target.closest('[data-part]').getBoundingClientRect();
     press(part);
     if (part) one.timer = setTimeout(() => {
       if (one !== mine || mine.state !== 'idle') return;
@@ -79,8 +86,13 @@ export function gestures(root, on) {
     if (!one || one.id !== e.pointerId) return;
     const d = Math.hypot(e.clientX - one.x, e.clientY - one.y);
     one.pen ||= isPen(e);
+    if (one.button) {
+      if (!inside(one.button, e)) clearTimeout(one.timer);
+      return;
+    }
     one.reach = Math.max(one.reach, d);
-    if ((one.state === 'idle' || one.state === 'lifted') && d > (on.slop?.(one.part) ?? 6)) {
+    const slop = on.slop?.(one.part, one.pen) ?? 6;
+    if ((one.state === 'idle' || one.state === 'lifted') && d > slop) {
       clearTimeout(one.timer);
       const ok = on.start ? on.start(one.part, e, !!one.lifted) : false;
       one.solo = ok === 'solo'; one.state = ok === false ? 'dead' : 'drag';
@@ -95,6 +107,7 @@ export function gestures(root, on) {
   };
   root.addEventListener('pointerup', (e) => up(e, false));
   root.addEventListener('pointercancel', (e) => up(e, true));
+  root.addEventListener('lostpointercapture', (e) => { if (e.target === root) up(e, true); });
   // Lector de pantalla: llega un clic sin contacto previo.
   root.addEventListener('click', (e) => {
     if (e.detail !== 0 && e.timeStamp - handledAt < 500) return;

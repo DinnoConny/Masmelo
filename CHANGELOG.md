@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.4.5] - 2027-01-01
+
+### Corregido
+
+- La rueda acepta cambios seguidos de suavizado, grosor y opacidad aunque la punta se mueva dentro del botón. Al abrir estos menús con el lápiz, un pequeño desplazamiento ya no inicia el ajuste por arrastre.
+
 ## [0.4.4] - 2027-01-01
 
 ### Corregido

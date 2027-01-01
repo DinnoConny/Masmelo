@@ -137,6 +137,40 @@ test('mantener una ranura y llevarla a otra las intercambia; soltarla ahí abre 
   await touch([p], { press: 470 }); assert(app.root.querySelector('.b-grid'));
   app.destroy();
 });
+test('suavizado: cambia de valor en cada toque aunque la punta se mueva dentro del botón', async () => {
+  const app = await ready();
+  await tap(app, 'smoothing'); await wait(220);
+  const buttons = app.root.querySelectorAll('.v-preset');
+  for (const i of [0, 2, 1, 3, 0]) {
+    const p = center(buttons[i]);
+    await touch([p, [p[0] + 12, p[1] + 5]], { type: 'pen' });
+    eq(app.style.get().smoothing, VALUES.smoothing.presets[i]);
+    eq(buttons[i].getAttribute('aria-pressed'), 'true');
+  }
+  app.destroy();
+});
+test('valores rápidos: salir del botón o perder la captura no bloquea el siguiente toque', async () => {
+  const app = await ready();
+  await tap(app, 'opacity'); await wait(220);
+  const row = app.root.querySelector('.v-presets'), buttons = row.querySelectorAll('.v-preset');
+  const p = center(buttons[0]), q = center(buttons[1]), before = app.style.get().opacity;
+  await touch([p, q], { type: 'pen' }); eq(app.style.get().opacity, before);
+  await touch([p], { type: 'pen', up: false });
+  row.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1, pointerType: 'pen' }));
+  assert(!row.querySelector('.pressed')); eq(app.style.get().opacity, before);
+  await touch([q, [q[0] + 14, q[1]]], { type: 'pen', id: 2 });
+  eq(app.style.get().opacity, 0.5); app.destroy();
+});
+test('rueda: al tocar un ajuste con deriva de la punta se abre su tarjeta', async () => {
+  const app = await ready();
+  for (const name of ['smoothing', 'size', 'opacity']) {
+    const p = center(part(app, name)), before = app.style.get()[name];
+    await touch([p, [p[0] + 12, p[1] + 5]], { type: 'pen' });
+    assert(app.root.querySelector('.v-' + name), name);
+    eq(app.style.get()[name], before); app.ui.closePopover();
+  }
+  app.destroy();
+});
 test('arrastrar el segmento cambia el valor; tocarlo abre la tarjeta', async () => {
   const app = await ready(), p = center(part(app, 'size')), before = app.style.get().size;
   await touch([p, [p[0] + 10, p[1]], [p[0] + 90, p[1]]], { up: false });
