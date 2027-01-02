@@ -11,7 +11,7 @@
 <p align="center">
   <strong><a href="docs/mis-apuntes.mp4">Ver Masmelo en acción · 1 min</a></strong> ·
   <a href="#primeros-pasos">Primeros pasos</a> ·
-  <a href="#tu-primer-diagrama">Tu primer diagrama</a> ·
+  <a href="#en-el-lienzo">En el lienzo</a> ·
   <a href="docs/uso.md">Guía de uso</a>
 </p>
 
@@ -37,22 +37,6 @@ Si ya tienes el proyecto, abre una terminal en la carpeta `server` y ejecuta sol
 
 Abre [Masmelo en tu navegador](http://127.0.0.1:7340) y pulsa **Nuevo dibujo** en la galería. Deja la terminal abierta mientras trabajas. Para detener el servidor, pulsa `Ctrl+C`.
 
-## Tu primer diagrama
-
-Conecta dos notas y mueve una de ellas. Si los extremos están anclados, la flecha cambia de dirección sin que tengas que volver a dibujarla.
-
-[![La flecha une Boceto con Prototipo y sigue a Prototipo al arrastrarlo hacia abajo](docs/notas-conectadas.gif)](docs/notas-conectadas.mp4)
-
-**[Ver el recorrido completo desde la galería](docs/notas-conectadas.mp4)** · MP4 · 33 segundos · Instrucciones en pantalla, sin audio
-
-1. En **Precisión**, activa **Hoja punteada** (`Alt+G`) para alinear las notas.
-2. Elige **Texto** (`T`), toca el lienzo y escribe **Boceto**. En **Marco de texto**, selecciona **Miel**. Pulsa `Ctrl+Enter` o toca fuera del marco.
-3. A la derecha, crea otra nota con el texto **Prototipo** y el fondo **Menta**.
-4. Elige **Objetos → Flecha** (`A`). Arrastra desde el punto derecho de **Boceto** hasta el punto izquierdo de **Prototipo**.
-5. Activa **Editar** (`D`) y arrastra **Prototipo** hacia abajo. Si solo tocas la nota, se abrirá el editor de texto.
-
-**¿La punta se quedó atrás?** Selecciona la flecha y arrastra el extremo suelto hasta el punto del marco. También puedes [conectar figuras, imágenes e iconos](docs/uso.md#crear-un-diagrama).
-
 ## En el lienzo
 
 ![Boceto de Laguna Verde sobre papel punteado, con la rueda de pinceles y una anotación en la cumbre](docs/lienzo.png)
@@ -63,6 +47,7 @@ Conecta dos notas y mueve una de ellas. Si los extremos están anclados, la flec
 | [Escribir un párrafo](docs/uso.md#escribir-y-editar-texto) | Con **Texto**, arrastra para fijar el ancho antes de escribir. Después puedes ajustar el ancho sin cambiar el tamaño de la letra. |
 | [Separar el boceto de la tinta](docs/uso.md#capas) | Dibuja en capas distintas y oculta el boceto para revisar el resultado. |
 | Corregir un trazo | Pasa la goma por la parte que sobra. Para quitarlo entero, usa **Borrar trazo**. |
+| [Conectar dos bloques](docs/uso.md#crear-un-diagrama) | Activa **Flecha** (`A`) y arrastra entre los puntos de los bordes. Con **Editar** (`D`), mueve un bloque para comprobar el anclaje. |
 | Mover varias piezas | Con **Editar**, empieza en un espacio vacío y rodea los elementos que quieras mover juntos. |
 
 ### Atajos para empezar
