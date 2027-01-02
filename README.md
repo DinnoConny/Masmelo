@@ -9,15 +9,19 @@
 </p>
 
 <p align="center">
-  <strong><a href="docs/notas-conectadas.mp4">Ver el video · 33 s</a></strong> ·
+  <strong><a href="docs/mis-apuntes.mp4">Ver Masmelo en acción · 1 min</a></strong> ·
   <a href="#primeros-pasos">Primeros pasos</a> ·
   <a href="#tu-primer-diagrama">Tu primer diagrama</a> ·
   <a href="docs/uso.md">Guía de uso</a>
 </p>
 
-![Boceto de Laguna Verde sobre papel punteado, con la rueda de pinceles y una anotación en la cumbre](docs/lienzo.png)
+[![En la misma hoja punteada se dibuja una tablet, se toman apuntes y se conectan los bloques de un diagrama](docs/mis-apuntes.gif)](docs/mis-apuntes.mp4)
 
-Puedes dibujar una montaña, señalar la cima con una flecha y escribir al margen. Si necesitas sitio para otra vista, aleja el lienzo con dos dedos. Los trazos son vectoriales y puedes seguir editándolos después de levantar el lápiz.
+**[Del boceto al diagrama en un solo lienzo](docs/mis-apuntes.mp4)** · MP4 con indicaciones en pantalla, sin audio
+
+¿Qué pasa con tus apuntes si pierdes la conexión? El video empieza con un boceto de la tablet. A la derecha hay espacio para escribir y resaltar ideas. Debajo, un diagrama muestra el camino que sigue cada trazo hasta el servidor.
+
+Fíjate en las flechas cuando se mueve el bloque **Servidor**. Siguen unidas al bloque. Al alejar la vista puedes leer todo el recorrido sin cambiar de página. La grabación usa el editor real con movimientos de lápiz simulados.
 
 ## Primeros pasos
 
@@ -50,6 +54,8 @@ Conecta dos notas y mueve una de ellas. Si los extremos están anclados, la flec
 **¿La punta se quedó atrás?** Selecciona la flecha y arrastra el extremo suelto hasta el punto del marco. También puedes [conectar figuras, imágenes e iconos](docs/uso.md#crear-un-diagrama).
 
 ## En el lienzo
+
+![Boceto de Laguna Verde sobre papel punteado, con la rueda de pinceles y una anotación en la cumbre](docs/lienzo.png)
 
 | Si quieres… | Prueba esto |
 | --- | --- |
@@ -87,6 +93,6 @@ El servidor guarda los datos en la carpeta `.masmelo` de tu usuario. Para elegir
 
 ## Documentación y licencia
 
-La [guía de uso](docs/uso.md) explica las herramientas del lienzo. Si vas a modificar Masmelo, consulta la [arquitectura y las pruebas](docs/arquitectura.md) y el [historial de cambios](CHANGELOG.md).
+En la [documentación](docs/README.md) encontrarás más videos y la guía de uso. Si vas a modificar Masmelo, consulta la [arquitectura y las pruebas](docs/arquitectura.md) y el [historial de cambios](CHANGELOG.md).
 
 Masmelo se distribuye bajo la [licencia MIT](LICENSE). [PDF.js y sus componentes](web/vendor/pdfjs/) conservan sus propias licencias.
