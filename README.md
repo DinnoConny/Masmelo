@@ -1,27 +1,27 @@
 <p align="center">
-  <img src="logo.png" alt="" width="104">
+  <img src="logo.png" alt="" width="88">
 </p>
 
 <h1 align="center">Masmelo</h1>
 
 <p align="center">
-  Un cuaderno de lienzo infinito para dibujar, tomar notas y conectar ideas en el navegador.
+  Un lienzo infinito para dibujar, tomar apuntes y conectar ideas en el navegador.
 </p>
 
 <p align="center">
+  <strong><a href="docs/notas-conectadas.mp4">Ver el video · 33 s</a></strong> ·
   <a href="#primeros-pasos">Primeros pasos</a> ·
-  <a href="docs/uso.md">Guía de uso</a> ·
-  <a href="docs/arquitectura.md">Arquitectura</a> ·
-  <a href="LICENSE">Licencia MIT</a>
+  <a href="#tu-primer-diagrama">Tu primer diagrama</a> ·
+  <a href="docs/uso.md">Guía de uso</a>
 </p>
 
-![Laguna Verde, un paisaje vectorial en la hoja punteada de Masmelo, con la rueda de pinceles y una anotación sobre la cumbre](docs/lienzo.png)
+![Boceto de Laguna Verde sobre papel punteado, con la rueda de pinceles y una anotación en la cumbre](docs/lienzo.png)
 
-En Masmelo puedes empezar con un boceto a mano alzada, escribir al margen y convertir una parte en un diagrama. Los trazos son vectoriales. Si te falta espacio, aleja el lienzo o mueve lo que ya dibujaste.
+Puedes dibujar una montaña, señalar la cima con una flecha y escribir al margen. Si necesitas sitio para otra vista, aleja el lienzo con dos dedos. Los trazos son vectoriales y puedes seguir editándolos después de levantar el lápiz.
 
 ## Primeros pasos
 
-Necesitas **Python 3.13 o posterior** y un navegador. El servidor usa la biblioteca estándar de Python.
+Necesitas **Python 3.13 o posterior** y un navegador. El servidor usa la biblioteca estándar de Python y la aplicación web se abre sin compilar.
 
 ```bash
 git clone https://github.com/DinnoConny/Masmelo.git
@@ -29,45 +29,64 @@ cd Masmelo/server
 python -m masmelo
 ```
 
-Abre [http://127.0.0.1:7340](http://127.0.0.1:7340) y elige **Nuevo dibujo**. Mantén la terminal abierta mientras usas el servidor. Para detenerlo, pulsa `Ctrl+C`.
+Si ya tienes el proyecto, abre una terminal en la carpeta `server` y ejecuta solo la última línea.
+
+Abre [Masmelo en tu navegador](http://127.0.0.1:7340) y pulsa **Nuevo dibujo** en la galería. Deja la terminal abierta mientras trabajas. Para detener el servidor, pulsa `Ctrl+C`.
+
+## Tu primer diagrama
+
+Conecta dos notas y mueve una de ellas. Si los extremos están anclados, la flecha cambia de dirección sin que tengas que volver a dibujarla.
+
+[![La flecha une Boceto con Prototipo y sigue a Prototipo al arrastrarlo hacia abajo](docs/notas-conectadas.gif)](docs/notas-conectadas.mp4)
+
+**[Ver el recorrido completo desde la galería](docs/notas-conectadas.mp4)** · MP4 · 33 segundos · Instrucciones en pantalla, sin audio
+
+1. En **Precisión**, activa **Hoja punteada** (`Alt+G`) para alinear las notas.
+2. Elige **Texto** (`T`), toca el lienzo y escribe **Boceto**. En **Marco de texto**, selecciona **Miel**. Pulsa `Ctrl+Enter` o toca fuera del marco.
+3. A la derecha, crea otra nota con el texto **Prototipo** y el fondo **Menta**.
+4. Elige **Objetos → Flecha** (`A`). Arrastra desde el punto derecho de **Boceto** hasta el punto izquierdo de **Prototipo**.
+5. Activa **Editar** (`D`) y arrastra **Prototipo** hacia abajo. Si solo tocas la nota, se abrirá el editor de texto.
+
+**¿La punta se quedó atrás?** Selecciona la flecha y arrastra el extremo suelto hasta el punto del marco. También puedes [conectar figuras, imágenes e iconos](docs/uso.md#crear-un-diagrama).
 
 ## En el lienzo
 
-**Dibuja con lápiz, dedos o ratón.** La rueda tiene ocho espacios para tus herramientas favoritas. Cada uno recuerda el color, el grosor, la opacidad y el suavizado. Toca el centro para cambiar de color. Vuelve a tocar la herramienta activa para elegir uno de los doce pinceles.
-
-**Organiza tus apuntes.** En **Precisión** puedes elegir una hoja punteada, cuadros o renglones. Con **Texto**, toca el lienzo para escribir una nota o arrastra para definir el ancho de un párrafo. Puedes darle un fondo de papel, miel, menta o rosa.
-
-**Construye diagramas.** Coloca dos figuras desde **Objetos** y une sus puntos de anclaje con una flecha. Al mover una figura con **Editar**, la flecha la sigue. También puedes conectar textos, imágenes e iconos que hayas importado.
-
-**Corrige un detalle.** La goma recorta la tinta por donde pasas. Si prefieres quitar un trazo completo, elige **Borrar trazo**. Para reorganizar varios elementos, activa **Editar** y rodéalos con el lápiz.
-
-## Atajos para empezar
-
-| Acción | Teclado |
+| Si quieres… | Prueba esto |
 | --- | --- |
-| Elegir una herramienta de la rueda | `1` a `8` |
-| Abrir los pinceles o el color | `B` o `C` |
-| Alternar la goma | `E` |
-| Activar la hoja punteada | `Alt+G` |
-| Insertar objetos o texto | `O` o `T` |
-| Trazar una flecha o una línea | `A` o `L` |
-| Editar y mover elementos | `D` |
-| Ocultar la interfaz | `Tab` |
+| [Preparar tus pinceles](docs/uso.md#la-rueda) | Toca la ranura activa para elegir un pincel y el centro para cambiar de color. Cada una de las ocho ranuras recuerda sus ajustes. |
+| [Escribir un párrafo](docs/uso.md#escribir-y-editar-texto) | Con **Texto**, arrastra para fijar el ancho antes de escribir. Después puedes ajustar el ancho sin cambiar el tamaño de la letra. |
+| [Separar el boceto de la tinta](docs/uso.md#capas) | Dibuja en capas distintas y oculta el boceto para revisar el resultado. |
+| Corregir un trazo | Pasa la goma por la parte que sobra. Para quitarlo entero, usa **Borrar trazo**. |
+| Mover varias piezas | Con **Editar**, empieza en un espacio vacío y rodea los elementos que quieras mover juntos. |
 
-En tablet, usa dos dedos para mover, girar o ampliar el lienzo. Un toque con dos dedos deshace el último cambio y uno con tres lo rehace. Puedes personalizar los gestos y los atajos en **Ajustes**.
+### Atajos para empezar
+
+En tablet, **mueve, gira o amplía** el lienzo con dos dedos. Un toque con dos dedos deshace el último cambio y uno con tres lo rehace. En **Ajustes** puedes [personalizar los gestos](docs/uso.md#gestos) y [calibrar la presión del lápiz](docs/uso.md#ajustar-y-probar-el-lápiz).
+
+| Herramientas | Teclado |
+| --- | --- |
+| Ranuras de la rueda | `1` a `8` |
+| Pinceles y color | `B` y `C` |
+| Goma | `E` |
+| Objetos y texto | `O` y `T` |
+| Flecha y línea | `A` y `L` |
+| Editar y mover | `D` |
+| Ocultar o mostrar la interfaz | `Tab` |
+
+[Consultar todos los atajos](docs/uso.md#atajos-de-teclado)
 
 ## Guardar y compartir
 
-Masmelo guarda cada cambio primero en el dispositivo y después en el servidor. Si pierdes la conexión, puedes seguir dibujando. Los cambios se sincronizan cuando vuelves a conectarte.
+Cada cambio se guarda primero en el dispositivo y después en el servidor. Si pierdes la conexión, puedes seguir dibujando. Los cambios se sincronizan al volver. **La nube junto al nombre del dibujo** indica dónde está guardado.
 
-- **Para seguir editando**, exporta el dibujo como `.masmelo`.
-- **Para compartirlo**, elige PNG, JPG, WebP, PDF, SVG, PSD o DXF.
-- **Para guardar una copia de toda la galería**, usa **Copia de seguridad**. Incluye los dibujos y sus imágenes.
+- **Para seguir editando en otro equipo**, abre **Exportar** (`Ctrl+E`), elige **Masmelo** y pulsa **Descargar**. Arrastra el archivo `.masmelo` a la galería del otro equipo para abrir una copia.
+- **Para compartir el resultado**, exporta como PNG, JPG, WebP, PDF, SVG, PSD o DXF.
+- **Para conservar toda la galería**, usa **Copia de seguridad**. Incluye los dibujos y sus imágenes.
 
-El servidor guarda los datos en la carpeta `.masmelo` de tu usuario. Puedes elegir otra al arrancar con `python -m masmelo --data ruta/a/tus/dibujos`.
+El servidor guarda los datos en la carpeta `.masmelo` de tu usuario. Para elegir otra ubicación, arráncalo con `python -m masmelo --data ruta/a/tus/dibujos`.
 
 ## Documentación y licencia
 
-La [guía de uso](docs/uso.md) explica cómo ajustar la presión del lápiz, trabajar con capas y usar las guías de precisión. La [guía de arquitectura](docs/arquitectura.md) describe los módulos del editor y cómo ejecutar las pruebas.
+La [guía de uso](docs/uso.md) explica las herramientas del lienzo. Si vas a modificar Masmelo, consulta la [arquitectura y las pruebas](docs/arquitectura.md) y el [historial de cambios](CHANGELOG.md).
 
 Masmelo se distribuye bajo la [licencia MIT](LICENSE). [PDF.js y sus componentes](web/vendor/pdfjs/) conservan sus propias licencias.
